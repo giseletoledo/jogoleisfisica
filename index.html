@@ -1,0 +1,1399 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aventuras da Física</title>
+<meta name="claude:search" content="Jogo educativo de Física para o ensino médio, em português. A personagem vive situações do dia a dia (um livro caindo, um ônibus freando, uma caixa empurrada, um balanço) e o jogador faz previsões, experimenta em simulações e responde desafios para liberar a próxima fase. Visual de aventura ilustrada em tons de roxo, com mapa, caderno de descobertas e inventário. Parecido com jogos de investigação e laboratórios virtuais de ciências.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: barra superior, cena com a personagem à esquerda, painel do experimento à direita, dock de objetos e conceito embaixo.
+   Visual commitado em um único mundo: noite roxa com cartões de papel quente para o conteúdo científico. */
+:root{
+  --night:#171238; --deep:#221a52; --panel:#2d2468; --line:#4d4299;
+  --ink:#fff4e2; --muted:#bdb4e8; --paper:#fdf0d8; --paper-ink:#2a1d4d;
+  --amber:#ffb62e; --amber-ink:#3a2300; --violet:#7c4dff; --cyan:#5ad1ff; --good:#3ecf8e; --bad:#ff6b6b;
+  --display:'Fredoka',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--night);color:var(--ink);font:600 15px/1.45 var(--body);padding-inline:max(0px,env(safe-area-inset-left,0px)) max(0px,env(safe-area-inset-right,0px));padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding-block:10px}
+/* barra superior */
+.top{display:flex;align-items:center;gap:10px;background:var(--deep);border:2px solid var(--line);border-radius:16px;padding:6px 10px}
+.btn-ghost{background:var(--night);border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:800;display:inline-flex;gap:8px;align-items:center}
+.btn-ghost:hover{border-color:var(--cyan)}
+.brand{flex:1;min-width:0;display:flex;gap:10px;align-items:center;justify-content:center;text-align:left}
+.brand svg{width:34px;height:34px;flex:none}
+.brand b{font:700 22px/1 var(--display);color:var(--amber);display:block;white-space:nowrap}
+.brand small{color:var(--muted);font-size:12px;display:block}
+.nav{display:flex;gap:6px}
+.stars{display:flex;gap:6px;align-items:center;background:var(--night);border:2px solid var(--line);border-radius:12px;padding:6px 12px;font:700 16px var(--display);white-space:nowrap}
+.stars i{color:var(--amber);font-style:normal}
+/* centro */
+main{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:10px;min-height:0}
+.scene{position:relative;border-radius:18px;overflow:hidden;border:2px solid var(--line);min-height:300px;background:var(--deep)}
+.scene>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.girl{position:absolute;left:-1%;top:6%;height:142%;z-index:1}
+.girl img{height:100%;width:auto;display:block;filter:drop-shadow(0 8px 10px rgba(20,10,50,.4))}
+.scene.photo{background-size:cover;background-position:center}
+.bubble{position:absolute;z-index:2;left:4%;right:4%;bottom:4%;top:auto;background:var(--paper);color:var(--paper-ink);border-radius:22px;padding:14px 18px 16px;font:600 clamp(14px,1.35vw,18px)/1.35 var(--display);box-shadow:0 8px 24px rgba(10,5,40,.35)}
+.bubble::before{content:"";position:absolute;left:64px;top:-14px;border:10px solid transparent;border-bottom:16px solid var(--paper);border-top:0}
+.chapter{position:absolute;z-index:3;left:12px;top:10px;background:rgba(23,18,56,.78);border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;font:600 13px var(--display);letter-spacing:.04em;color:var(--ink)}
+/* painel do experimento */
+.lab{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.lab-h{display:flex;align-items:center;gap:10px;background:var(--deep);border-radius:14px;padding:8px 12px;font:700 20px var(--display)}
+.lab-h .fl{width:34px;height:34px;border-radius:50%;background:var(--violet);display:grid;place-items:center;flex:none}
+.track{display:flex;gap:4px}
+.track span{flex:1;text-align:center;font:600 11px var(--display);letter-spacing:.03em;color:var(--muted);padding:4px 2px;border-bottom:4px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track span.on{color:var(--ink);border-color:var(--amber)}
+.track span.ok{border-color:var(--good);color:var(--ink)}
+.card{background:var(--paper);color:var(--paper-ink);border-radius:14px;padding:12px 14px}
+.card h3{margin:0 0 6px;font:700 18px/1.2 var(--display)}
+.card p{margin:0 0 8px}
+.card ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.q{font:600 18px/1.3 var(--display);margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--night);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--cyan)}
+.opt.right{border-color:var(--good);background:#143b33}
+.opt.wrong{border-color:var(--bad);background:#43202e}
+.fb{border-radius:12px;padding:10px 12px;font-weight:700}
+.fb.ok{background:#143b33;border:2px solid var(--good)}
+.fb.no{background:#43202e;border:2px solid var(--bad)}
+.btn{border:0;border-radius:14px;padding:12px 16px;font:700 18px var(--display);display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn.go{background:var(--violet);box-shadow:0 4px 0 #4527b3;color:#fff}
+.btn.go:hover:not(:disabled){filter:brightness(1.1)}
+.btn.hot{background:var(--amber);color:var(--amber-ink);box-shadow:0 4px 0 #b57a0e}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn:active:not(:disabled){transform:translateY(2px)}
+.foot{margin-top:auto;display:grid;gap:6px}
+.hint{color:var(--muted);font-size:13px;text-align:center}
+.cvwrap{border-radius:12px;overflow:hidden;background:#1a1445;border:2px solid var(--line)}
+canvas.cv{display:block;width:100%}
+.ctl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.lbl{font:600 14px var(--display);color:var(--muted);letter-spacing:.03em}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:var(--night);border:2px solid var(--line);border-radius:12px;padding:6px 4px;font:700 15px var(--display);display:grid;line-height:1.1}
+.seg button small{font:600 11px var(--body);color:var(--muted)}
+.seg button.on{border-color:var(--cyan);background:#1d3a6b}
+.chk{display:flex;gap:8px;align-items:center;font-weight:700}
+.chk input{width:18px;height:18px;accent-color:var(--amber)}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.rd{display:flex;justify-content:space-between;gap:8px;background:var(--night);border-radius:10px;padding:6px 10px;font-weight:800}
+.rd b{font:700 18px var(--display);color:var(--amber);font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{font:600 12px var(--display);color:var(--muted);text-align:left;letter-spacing:.04em;padding:2px 6px}
+.tbl td{padding:4px 6px;border-top:1px solid var(--line)}
+.formula{font:600 24px var(--display);text-align:center;background:var(--night);color:var(--amber);border-radius:12px;padding:8px}
+.target{background:#33276f;border:2px dashed var(--amber);border-radius:12px;padding:8px 10px;font-weight:800}
+.big-stars{display:flex;gap:8px;justify-content:center;font-size:44px;color:var(--line)}
+.big-stars .on{color:var(--amber);text-shadow:0 0 18px rgba(255,182,46,.6)}
+/* dock */
+.dock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.tools{background:var(--deep);border:2px solid var(--line);border-radius:18px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools>.lbl{align-self:flex-start}
+.objs{display:flex;gap:8px}
+.obj{background:var(--panel);border:2px solid var(--line);border-radius:14px;width:78px;padding:6px 4px 4px;display:grid;justify-items:center;gap:2px;font:700 13px var(--display)}
+.obj.on{border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,182,46,.35)}
+.obj canvas{width:44px;height:44px}
+.chip{background:var(--night);border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
+.concept{background:var(--paper);color:var(--paper-ink);border-radius:18px;padding:10px 16px;display:flex;gap:14px;align-items:center;min-height:86px}
+.concept svg{width:46px;height:46px;flex:none}
+.concept h4{margin:0;font:700 20px/1.1 var(--display)}
+.concept p{margin:2px 0 0;font-size:14px}
+.concept.lock{opacity:.8}
+/* sobreposições */
+#ov{position:fixed;inset:0;background:rgba(10,6,34,.86);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+#ov.open{display:flex}
+.modal{background:var(--panel);border:2px solid var(--line);border-radius:20px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:18px;display:grid;gap:12px}
+.modal h2{margin:0;font:700 28px var(--display);color:var(--amber)}
+.modal .x{justify-self:end;margin-bottom:-34px;z-index:1}
+.nodes{display:grid;gap:8px}
+.node{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.node .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--violet);font:700 20px var(--display)}
+.node.lock{opacity:.5;cursor:not-allowed}
+.node.lock .n{background:var(--line)}
+.node b{font:700 18px var(--display);display:block}
+.node small{color:var(--muted)}
+.node.cur{border-color:var(--amber)}
+.nb{display:grid;gap:10px}
+.nb .card{display:grid;gap:4px}
+.nb .tag{font:600 12px var(--display);letter-spacing:.05em;color:#7a5cff}
+.hero{display:grid;gap:12px;text-align:center;justify-items:center;padding:8px}
+.hero svg.at{width:84px;height:84px}
+.hero h1{margin:0;font:700 clamp(34px,6vw,54px)/1 var(--display);color:var(--amber)}
+.hero p{margin:0;max-width:46ch;color:var(--muted)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px}
+.kbd{font-size:12px;color:var(--muted)}
+/* ==========================================================================
+   Estilos dos Botões e Controles de Interação
+   ========================================================================== */
+
+/* 1. Botão "Soltar o Livro" (Ação principal) */
+.btn-soltar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: linear-gradient(180deg, #6c3bc2 0%, #4a2194 100%);
+  color: #ffffff;
+  font-family: 'Fredoka', 'Nunito', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  padding: 14px 36px;
+  border: 2px solid #9466f2;
+  border-radius: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(36, 14, 84, 0.45), 
+              inset 0 2px 4px rgba(255, 255, 255, 0.3);
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.btn-soltar::before {
+  content: "▶";
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.btn-soltar:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow: 0 6px 16px rgba(36, 14, 84, 0.55), 
+              inset 0 2px 4px rgba(255, 255, 255, 0.4);
+}
+
+.btn-soltar:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 6px rgba(36, 14, 84, 0.4);
+}
+
+/* 2. Seletor de Altura ("Baixa", "Média", "Alta") */
+.altura-container {
+  background: #fbf5eb;
+  border-radius: 20px;
+  padding: 16px 20px;
+  border: 1px solid #e6d3bf;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+  max-width: 380px;
+  text-align: center;
+}
+
+.altura-titulo {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #171238;
+  margin-bottom: 12px;
+}
+
+.altura-botoes {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.btn-altura {
+  flex: 1;
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a153b;
+  background: #ffffff;
+  border: 2px solid #e1d3c5;
+  border-radius: 14px;
+  padding: 10px 14px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #ded1c4;
+  transition: all 0.15s ease;
+}
+
+.btn-altura:hover {
+  background: #fcf9f5;
+  border-color: #cbd5e1;
+}
+
+/* Botão Selecionado (Ex: Média) */
+.btn-altura.ativo {
+  background: linear-gradient(180deg, #50b3ff 0%, #208df7 100%);
+  color: #ffffff;
+  border-color: #1b81e4;
+  box-shadow: 0 3px 0 #125ea8, 0 0 8px rgba(32, 141, 247, 0.3);
+}
+
+.btn-altura.ativo:hover {
+  filter: brightness(1.05);
+}
+
+.btn-altura:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 transparent;
+}
+
+/* 3. Grid de Escolha de Objetos ("O que vamos investigar?") */
+.card-investigar {
+  background: linear-gradient(180deg, #221a52 0%, #171238 100%);
+  border: 2px solid #4d4299;
+  border-radius: 20px;
+  padding: 16px;
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(10, 5, 40, 0.4);
+  max-width: 360px;
+}
+
+.investigar-titulo {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 14px;
+  color: #ffffff;
+}
+
+.investigar-conteudo {
+  background: #fdf5e7;
+  border-radius: 16px;
+  padding: 14px;
+  color: #2a1d4d;
+}
+
+.investigar-subtitulo {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 12px;
+  color: #2a1d4d;
+}
+
+.grid-objetos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.btn-objeto {
+  background: #eae0f4;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-objeto img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.btn-objeto span {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #2a1d4d;
+}
+
+.btn-objeto:hover {
+  transform: scale(1.03);
+  background: #e2d4f0;
+}
+
+/* Objeto Selecionado (Destaque dourado) */
+.btn-objeto.selecionado {
+  background: #f7effd;
+  border-color: #ffb62e;
+  box-shadow: 0 0 0 3px rgba(255, 182, 46, 0.45), 
+              0 4px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* 4. Banner "Experiência concluída!" (Caderno) */
+.banner-concluido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(180deg, #ffdf85 0%, #ffbe33 100%);
+  border: 1px solid #e09e1d;
+  border-radius: 16px;
+  padding: 10px 18px;
+  box-shadow: 0 4px 8px rgba(181, 122, 14, 0.2);
+}
+
+.banner-concluido img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.banner-concluido span {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #4a2d00;
+}
+
+.banner-concluido::after {
+  content: "★";
+  margin-left: auto;
+  color: #d97d00;
+  font-size: 18px;
+}
+
+/* 5. Caixa "Fórmula do peso" */
+.box-formula {
+  background: #e9e0f6;
+  border-radius: 16px;
+  padding: 12px 20px;
+  text-align: center;
+}
+
+.formula-label {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4a347e;
+  margin-bottom: 4px;
+}
+
+.formula-math {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #23114d;
+  letter-spacing: 1px;
+}
+
+/* 6. Card "Exemplo do dia a dia" */
+.card-exemplo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #eae2f5;
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+
+.card-exemplo img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.exemplo-texto h4 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #171238;
+  margin: 0 0 3px 0;
+}
+
+.exemplo-texto p {
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3b2c66;
+  margin: 0;
+  line-height: 1.3;
+}
+/* ---- ajustes para o painel do jogo ---- */
+.lab .card-investigar{max-width:none;padding:12px}
+.lab .investigar-conteudo{padding:10px}
+.lab .grid-objetos{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lab .btn-objeto{padding:6px 2px;gap:2px}
+.lab .btn-objeto img{width:44px;height:44px}
+.lab .btn-objeto span{font-size:13px}
+.lab .altura-container{max-width:none;padding:12px 14px}
+.lab .altura-titulo{margin-bottom:8px}
+.btn-altura{padding:8px 6px}
+.btn-altura small{display:block;font-size:11px;color:#6b5f8f;font-weight:600}
+.btn-altura.ativo small{color:#e6f2ff}
+.lab .btn-soltar{width:100%}
+.btn-soltar:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.intro-img{height:130px;justify-self:center}
+.ok-card{background:#e8f5d8;color:#26401a;border:2px solid #a6d46b;border-radius:16px;padding:12px 14px}
+.ok-card .ok-h{display:flex;gap:8px;align-items:center;font:700 22px var(--display);color:#2f7d32;margin-bottom:4px}
+.ok-card .tick{width:28px;height:28px;border-radius:50%;background:#43a047;color:#fff;display:grid;place-items:center;font-size:16px}
+.ok-card p{margin:0}
+.dica-card{display:flex;gap:12px;align-items:flex-start;background:#fff0cf;color:#4a2d00;border:2px solid #f3cf7e;border-radius:16px;padding:10px 14px}
+.dica-card h4{margin:0;font:700 17px var(--display)}
+.dica-card p{margin:2px 0 0}
+.dica-card .bulb{flex:none;width:30px;height:30px;border-radius:50%;background:#ffb62e;color:#4a2d00;display:grid;place-items:center;font:700 18px var(--display)}
+.banner-concluido img{width:38px;height:38px}
+/* disposição dos experimentos: controles à esquerda, animação e botão de play juntos à direita */
+.labgrid{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:10px;align-items:start}
+.ctls{display:grid;gap:8px;align-content:start;min-width:0}
+.ctls .lbl{display:block;margin-bottom:2px}
+.exp{display:grid;gap:8px;min-width:0}
+.playrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.rd2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctls .rd{font-size:13px}.ctls .rd b{font-size:16px}
+.ctls .seg button{font-size:14px;padding:5px 2px}
+.lab .grid-objetos.col{grid-template-columns:1fr;gap:6px}
+.lab .grid-objetos.col .btn-objeto{flex-direction:row;justify-content:flex-start;gap:10px;padding:4px 10px}
+.lab .grid-objetos.col .btn-objeto img{width:36px;height:36px}
+.lab .card-investigar{padding:8px}
+.lab .investigar-conteudo{padding:8px}
+.lab .investigar-subtitulo{margin-bottom:8px;font-size:14px}
+.lab .altura-container{padding:8px 10px}
+.lab .altura-titulo{font-size:14px;margin-bottom:6px}
+.lab .btn-altura{padding:5px 2px;font-size:13px}
+.lab .btn-altura small{font-size:10px}
+.lab .btn-soltar{padding:12px 16px;font-size:18px}
+.lab .chk{font-size:13px}
+.pin.badge5{background:#e9a41c;color:#fff;border-color:#fff;font:700 clamp(14px,2.6vw,26px) var(--display)}
+.tab.t4{top:71%}
+@media (max-width:560px){.labgrid{grid-template-columns:minmax(0,1fr)}}
+/* pose de corpo inteiro (patins) e atividade de arremesso */
+.girl.full{top:auto;bottom:2%;height:78%}
+.scene.fullpose .bubble{top:3%;bottom:auto}
+.scene.fullpose .bubble::before{top:auto;bottom:-14px;border-bottom:0;border-top:16px solid var(--paper)}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 1 44px}
+.tab.t5{display:none}
+/* mapa, abertura, terra */
+.ok-card.with-img{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.ok-card.with-img img{width:76px;height:76px}
+.mapwrap{position:relative;width:min(100%,calc((100vh - 150px)*4/3));margin:auto;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.mapwrap img{display:block;width:100%}
+.pin{position:absolute;width:8%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px solid transparent;background:transparent;cursor:pointer;display:grid;place-items:center;font-size:clamp(14px,2.4vw,24px)}
+.pin:hover:not(:disabled),.pin:focus-visible{border-color:var(--cyan);background:rgba(90,209,255,.18)}
+.pin.cur{border-color:var(--amber)}
+.pin.lock{background:rgba(35,28,80,.78);cursor:not-allowed}
+.pst{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;background:rgba(23,18,56,.85);color:var(--amber);border-radius:999px;padding:0 8px;font:700 clamp(10px,1.6vw,14px) var(--display);white-space:nowrap}
+.cover{position:relative;width:min(100%,calc((100vh - 40px)*16/9));margin:auto;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.cover img{display:block;width:100%}
+.cover #go{position:absolute;left:36.3%;top:83.2%;width:27.2%;height:12.6%;background:transparent;border:0;border-radius:20px;cursor:pointer}
+.cover #go:hover{background:rgba(255,255,255,.14)}
+/* caderno aberto */
+.modal.wide{max-width:1040px;background:transparent;border:0;padding:0;overflow:visible}
+.modal.wide .x{margin-bottom:8px}
+.book{position:relative;container-type:inline-size;aspect-ratio:16/9;background:url(img/caderno.jpg) center/100% 100% no-repeat;color:var(--paper-ink);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.pg{position:absolute;top:9%;bottom:12%;overflow:auto;font-size:1.42cqw;line-height:1.35;display:grid;align-content:start;gap:1.3cqw;font-weight:700}
+.pg.l{left:7.5%;width:38%}.pg.r{left:55%;width:36%}
+.pg p{margin:0;font-weight:600}
+.np-t{font:700 2.7cqw/1.1 var(--display);margin:0}
+.book .formula-label{font-size:1.3cqw}.book .formula-math{font-size:2.1cqw}.book .box-formula{padding:1cqw 1.6cqw}
+.book .card-exemplo{padding:1cqw 1.4cqw;gap:1.2cqw}.book .card-exemplo img{width:6cqw;height:6cqw}
+.book .exemplo-texto h4{font-size:1.5cqw}.book .exemplo-texto p{font-size:1.3cqw}
+.book .banner-concluido{padding:.8cqw 1.4cqw}.book .banner-concluido span{font-size:1.5cqw}.book .banner-concluido img{width:3.4cqw;height:3.4cqw}
+.aprendemos h4{margin:0 0 .6cqw;font:700 1.7cqw var(--display)}
+.aprendemos ul{list-style:none;margin:0;padding:0;display:grid;gap:.6cqw}
+.aprendemos li{display:flex;gap:.8cqw;align-items:center;font-weight:700}
+.ck{flex:none;width:2cqw;height:2cqw;border-radius:50%;background:#43a047;color:#fff;display:grid;place-items:center;font-size:1.2cqw}
+.tab{position:absolute;right:.3%;width:2.8%;height:11%;background:transparent;border:0;cursor:pointer;border-radius:6px}
+.tab:hover,.tab:focus-visible{background:rgba(255,255,255,.28)}
+.tab.t0{top:13%}.tab.t1{top:27.5%}.tab.t2{top:42%}.tab.t3{top:57%}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.chips .chip{color:var(--ink);cursor:pointer;font-family:var(--body)}
+.chips .chip.cur{border-color:var(--amber);color:var(--amber)}
+.inv-i{width:30px;height:30px;object-fit:contain;vertical-align:middle;margin-right:6px}
+@media (max-width:720px){
+  .book{aspect-ratio:auto;background:var(--paper);padding:14px;display:grid;gap:12px;container-type:normal}
+  .pg{position:static;font-size:15px;gap:10px;width:auto!important}
+  .tab{display:none}
+  .np-t{font-size:22px}
+  .book .formula-label{font-size:14px}.book .formula-math{font-size:22px}.book .box-formula{padding:10px 14px}
+  .book .card-exemplo{padding:10px 12px;gap:12px}.book .card-exemplo img{width:48px;height:48px}
+  .book .exemplo-texto h4{font-size:14px}.book .exemplo-texto p{font-size:13px}
+  .book .banner-concluido{padding:8px 14px}.book .banner-concluido span{font-size:15px}.book .banner-concluido img{width:30px;height:30px}
+  .aprendemos h4{font-size:16px}.aprendemos ul{gap:6px}.ck{width:20px;height:20px;font-size:12px}
+}
+@media (max-width:900px){
+  html,body{height:auto}
+  .app{height:auto;min-height:100%}
+  main{grid-template-columns:minmax(0,1fr)}
+  .scene{min-height:230px}
+  .girl{height:150%;top:6%}
+  .bubble{left:3%;right:3%;bottom:3%;font-size:14px;padding:8px 12px}
+  .bubble::before{left:40px}
+  .brand small{display:none}
+  .brand b{font-size:17px}
+  .top{flex-wrap:wrap}
+  .brand{order:-1;flex-basis:100%;justify-content:flex-start}
+  .nav{flex:1;justify-content:center}
+  .dock{grid-template-columns:minmax(0,1fr)}
+  .objs{flex-wrap:wrap}
+  .lab{overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app" id="app">
+  <header class="top">
+    <button class="btn-ghost" id="bBack" aria-label="Voltar ao mapa">← Voltar</button>
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#5ad1ff" stroke-width="3.5"><ellipse cx="32" cy="32" rx="26" ry="10"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(120 32 32)"/></g><circle cx="32" cy="32" r="6" fill="#ff6b6b"/></svg>
+      <div><b>Aventuras da Física</b><small>Uma jornada de descobertas</small></div>
+    </div>
+    <nav class="nav">
+      <button class="btn-ghost" id="bMap">📍 Mapa</button>
+      <button class="btn-ghost" id="bNote">📖 Caderno</button>
+      <button class="btn-ghost" id="bInv">🎒 Inventário</button>
+    </nav>
+    <div class="stars" aria-label="Estrelas conquistadas"><i>★</i><span id="starCount">0 / 8</span></div>
+  </header>
+
+  <main>
+    <section class="scene" id="scene">
+      <svg class="bg" id="bg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+      <div class="chapter" id="chap"></div>
+      <div class="girl" id="girl"></div>
+      <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+    </section>
+    <aside class="lab" id="lab"></aside>
+  </main>
+
+  <footer class="dock">
+    <div class="tools" id="tools"></div>
+    <div class="concept" id="concept"></div>
+  </footer>
+</div>
+<div id="ov" role="dialog" aria-modal="true"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const G=9.8;
+const MODO_PROF=false; // true na versão de teste para professores
+const fmt=(n,d=2)=>Number(n).toFixed(d).replace('.',',');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- progresso salvo ---------- */
+const SAVE='aventuras-da-fisica-v1';
+let P={unlocked:1,stars:{},found:{}};
+try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.unlocked)P=s}catch(e){}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(P))}catch(e){}}
+function starTotal(){let n=0;for(const k in P.stars){n+=(P.stars[k].p?1:0)+(P.stars[k].c?1:0)}return n}
+function award(id,kind){P.stars[id]=P.stars[id]||{};P.stars[id][kind]=1;save();updateStars()}
+function updateStars(){$('#starCount').textContent=starTotal()+' / '+(LEVELS.length*2)}
+
+/* ---------- objetos e imagens ---------- */
+const OBJS={
+  livro:{nome:'Livro',art:'o',m:0.8,h:46},
+  bola:{nome:'Bola',art:'a',m:0.3,h:42},
+  mochila:{nome:'Mochila',art:'a',m:4,h:58},
+  carrinho:{nome:'Carrinho',art:'o',m:0.5,h:36}
+};
+const IMGS={livro:'livro',bola:'bola',mochila:'mochila',carrinho:'car'};
+const IMG={};
+Object.keys(IMGS).forEach(k=>{const i=new Image();i.src='img/'+IMGS[k]+'.png';IMG[k]=i});
+IMG.luna_aponta=new Image();IMG.luna_aponta.src='img/luna_aponta.png';
+IMG.onibus=new Image();IMG.onibus.src='img/onibus.png';IMG.cesta=new Image();IMG.cesta.src='img/cesta.png';
+IMG.caixa=new Image();IMG.caixa.src='img/caixa.png';
+IMG.luna_balanco=new Image();IMG.luna_balanco.src='img/luna_balanco.png';
+function drawObj(ctx,k,x,y,s=1,alpha=1){ // (x,y) = base, centro
+  const i=IMG[k];if(!i||!i.complete||!i.naturalWidth)return;
+  const h=OBJS[k].h*s,w=h*i.naturalWidth/i.naturalHeight;
+  ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(i,x-w/2,y-h,w,h);ctx.restore();
+}
+
+/* ---------- personagem ---------- */
+function girl(mood){
+  const Lv=LEVELS[S.lv];
+  const k=Lv&&Lv.pose?Lv.pose:mood==='cheer'?'luna_vibra':mood==='happy'?'luna_aponta':mood==='oops'?'luna_confusa':'luna_pensa';
+  return `<img src="img/${k}.png" alt="Luna, a personagem do jogo">`;
+}
+
+/* ---------- cenários ---------- */
+const BG={
+room:`<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f5fc9"/><stop offset="1" stop-color="#b58bd9"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g1)"/><rect y="395" width="800" height="105" fill="#c88a55"/><rect y="388" width="800" height="9" fill="#a56d3f"/>
+<rect x="470" y="90" width="22" height="310" fill="#d9a066"/><rect x="470" y="90" width="230" height="310" rx="6" fill="#e0aa70"/>
+<rect x="484" y="104" width="202" height="284" fill="#b87a44"/>
+<g stroke="#e0aa70" stroke-width="8"><path d="M484 196H686M484 292H686"/></g>
+<g><rect x="494" y="146" width="16" height="48" fill="#3b5bdb"/><rect x="512" y="156" width="14" height="38" fill="#ff922b"/><rect x="528" y="142" width="16" height="52" fill="#7a46d6"/><rect x="546" y="152" width="14" height="42" fill="#2f9c93"/><rect x="562" y="148" width="18" height="46" fill="#e03131"/>
+<rect x="500" y="240" width="18" height="50" fill="#fcc419"/><rect x="520" y="248" width="14" height="42" fill="#3b5bdb"/><rect x="536" y="238" width="16" height="52" fill="#51cf66"/>
+<rect x="500" y="336" width="20" height="50" fill="#7a46d6"/><rect x="522" y="344" width="16" height="42" fill="#ff6b6b"/></g>
+<circle cx="620" cy="70" r="30" fill="#3d8fd1"/><path d="M600 60q12 8 8 22M630 48q10 16 24 12" stroke="#51cf66" stroke-width="7" fill="none"/>
+<path d="M545 90l14-44 14 44z" fill="#fff"/><circle cx="559" cy="66" r="5" fill="#3d8fd1"/><path d="M545 90l-8 12 8-3zM573 90l8 12-8-3z" fill="#e03131"/>
+<rect x="500" y="96" width="0" height="0"/>
+<rect x="30" y="40" width="190" height="230" rx="8" fill="#ffd9a0"/><rect x="30" y="40" width="190" height="230" rx="8" fill="none" stroke="#f2e6cf" stroke-width="12"/>
+<g stroke="#e8b878" stroke-width="5"><path d="M42 70H208M42 96H208M42 122H208"/></g>
+<rect x="290" y="60" width="130" height="170" rx="6" fill="#2a2c78"/><circle cx="355" cy="145" r="32" fill="#ffb62e"/><ellipse cx="355" cy="145" rx="56" ry="11" fill="none" stroke="#ffe08a" stroke-width="6" transform="rotate(-18 355 145)"/>
+<g fill="#fff"><circle cx="312" cy="86" r="2"/><circle cx="398" cy="96" r="2"/><circle cx="318" cy="205" r="2"/><circle cx="394" cy="210" r="2"/></g>
+<rect x="-10" y="318" width="270" height="92" rx="14" fill="#6f4bcf"/><rect x="-10" y="298" width="270" height="34" rx="14" fill="#8f6be4"/>
+<g fill="#ffd43b"><path d="M50 366l6 12 13 2-10 9 3 13-12-7-12 7 3-13-10-9 13-2z"/><path d="M160 350l5 10 11 2-8 8 2 11-10-6-10 6 2-11-8-8 11-2z"/></g>
+<path d="M600 395c40-12 100-12 140 0v30h-140z" fill="#7bb3e0" opacity=".25"/>`,
+street:`<defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9e6b"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g2)"/><circle cx="640" cy="120" r="48" fill="#fff1c9"/>
+<g fill="#6f5fc9"><rect x="20" y="170" width="120" height="230"/><rect x="160" y="120" width="100" height="280"/><rect x="290" y="190" width="140" height="210"/><rect x="460" y="140" width="110" height="260"/><rect x="600" y="200" width="160" height="200"/></g>
+<g fill="#ffe08a"><rect x="40" y="195" width="20" height="26"/><rect x="80" y="195" width="20" height="26"/><rect x="40" y="245" width="20" height="26"/><rect x="180" y="150" width="20" height="26"/><rect x="220" y="150" width="20" height="26"/><rect x="180" y="205" width="20" height="26"/><rect x="310" y="215" width="20" height="26"/><rect x="350" y="215" width="20" height="26"/><rect x="480" y="170" width="20" height="26"/><rect x="520" y="225" width="20" height="26"/><rect x="630" y="225" width="20" height="26"/><rect x="680" y="225" width="20" height="26"/></g>
+<rect y="395" width="800" height="105" fill="#3c3a5c"/><rect y="388" width="800" height="12" fill="#9a93c9"/>
+<g fill="#fff"><rect x="40" y="450" width="80" height="8"/><rect x="240" y="450" width="80" height="8"/><rect x="440" y="450" width="80" height="8"/><rect x="640" y="450" width="80" height="8"/></g>
+<rect x="470" y="250" width="14" height="140" fill="#5a4fa8"/><rect x="440" y="230" width="74" height="30" rx="6" fill="#ffb62e"/><text x="477" y="251" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" text-anchor="middle" fill="#3a2300">ÔNIBUS</text>
+<g transform="translate(520 300)"><rect width="250" height="92" rx="14" fill="#ffc419"/><rect x="14" y="14" width="40" height="34" rx="4" fill="#a5d8ff"/><rect x="62" y="14" width="40" height="34" rx="4" fill="#a5d8ff"/><rect x="110" y="14" width="40" height="34" rx="4" fill="#a5d8ff"/><rect x="158" y="14" width="40" height="34" rx="4" fill="#a5d8ff"/><rect x="206" y="14" width="34" height="60" rx="4" fill="#a5d8ff"/><rect y="58" width="250" height="8" fill="#e8a200"/><circle cx="52" cy="92" r="16" fill="#212529"/><circle cx="196" cy="92" r="16" fill="#212529"/></g>`,
+lab:`<defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b8fa6"/><stop offset="1" stop-color="#7bc3b5"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g3)"/><rect y="400" width="800" height="100" fill="#b98a5a"/>
+<rect x="250" y="40" width="420" height="190" rx="8" fill="#23413a" stroke="#c88a55" stroke-width="10"/>
+<text x="460" y="120" font-family="Fredoka,sans-serif" font-weight="600" font-size="58" text-anchor="middle" fill="#f3f0e0">F = m · a</text>
+<path d="M300 160h120M300 190h200" stroke="#f3f0e0" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M560 150l30-30M560 150l34 4" stroke="#ffd43b" stroke-width="5" opacity=".9"/>
+<rect x="30" y="60" width="170" height="150" rx="6" fill="#ffd9a0"/><path d="M115 60v150M30 135h170" stroke="#f2e6cf" stroke-width="8"/>
+<rect x="320" y="350" width="470" height="30" rx="6" fill="#8d5a3b"/><rect x="340" y="380" width="14" height="80" fill="#6b4328"/><rect x="740" y="380" width="14" height="80" fill="#6b4328"/>
+<g><rect x="520" y="296" width="70" height="54" rx="4" fill="#d9a066"/><path d="M520 316h70" stroke="#b87a44" stroke-width="5"/><rect x="620" y="316" width="50" height="34" rx="4" fill="#c88a55"/><rect x="700" y="306" width="60" height="44" rx="4" fill="#d9a066"/></g>
+<rect x="360" y="326" width="22" height="24" fill="#5ad1ff" opacity=".8"/><rect x="390" y="312" width="22" height="38" fill="#ff6b6b" opacity=".8"/>`,
+park:`<defs><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ab6ff"/><stop offset="1" stop-color="#bfe8ff"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g4)"/><circle cx="90" cy="90" r="42" fill="#ffe27a"/>
+<path d="M0 330q150-70 300-10t300-20 200 20v200H0z" fill="#5fc17a"/><rect y="400" width="800" height="100" fill="#4aa862"/>
+<g><rect x="660" y="180" width="26" height="170" fill="#7a4a2f"/><circle cx="672" cy="160" r="70" fill="#2f9c5a"/><circle cx="620" cy="200" r="46" fill="#3bb36a"/><circle cx="725" cy="200" r="44" fill="#3bb36a"/></g>
+<g fill="none" stroke="#6f5fc9" stroke-width="12" stroke-linecap="round"><path d="M300 400L340 130L440 130"/><path d="M580 400L540 130L440 130"/><path d="M340 130h200"/></g>
+<rect x="330" y="120" width="220" height="14" rx="6" fill="#4527b3"/>
+<g stroke="#e8e0d0" stroke-width="4"><path d="M395 134L370 330M485 134L510 330"/></g>
+<rect x="352" y="328" width="176" height="14" rx="6" fill="#ffb62e"/>
+<g fill="#ff6b6b"><circle cx="90" cy="440" r="7"/><circle cx="130" cy="460" r="6"/></g><g fill="#fff"><circle cx="200" cy="450" r="6"/><circle cx="250" cy="470" r="5"/></g>`
+};
+
+BG.track=`<defs><linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc3ff"/><stop offset="1" stop-color="#d6f0ff"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g5)"/><circle cx="650" cy="90" r="40" fill="#fff3b8"/>
+<path d="M0 300 L140 170 L260 280 L380 150 L520 290 L640 190 L800 300 V500 H0Z" fill="#8fa8c8"/>
+<path d="M0 340 Q200 280 400 330 T800 320 V500 H0Z" fill="#5fc17a"/>
+<ellipse cx="620" cy="400" rx="170" ry="50" fill="#4aa0d8"/>
+<path d="M-20 470 C200 400 300 470 480 420 S760 380 840 430" stroke="#5a5a78" stroke-width="64" fill="none"/>
+<path d="M-20 470 C200 400 300 470 480 420 S760 380 840 430" stroke="#fff4e2" stroke-width="4" stroke-dasharray="24 20" fill="none"/>
+<g fill="#2f9c5a"><circle cx="90" cy="360" r="34"/><circle cx="170" cy="380" r="26"/><circle cx="430" cy="360" r="30"/></g>
+<g fill="#7a4a2f"><rect x="86" y="380" width="8" height="26"/><rect x="167" y="396" width="7" height="20"/><rect x="426" y="380" width="8" height="24"/></g>`;
+/* ---------- fases ---------- */
+const LEVELS=[
+{ id:1, nome:'Gravidade', cap:'Capítulo 1 · Meu quarto', bg:'room', bgImg:'img/quarto.jpg', short:'Queda livre e massa',
+  say:{
+   intro:['Nossa! Deixei meu livro cair. Por que será que ele sempre cai em direção ao chão? Será que é porque ele é pesado?','think'],
+   predict:['O que você acha que vai acontecer se eu soltar duas coisas ao mesmo tempo? Faça sua previsão.','think'],
+   lab:['Hora de testar! Escolha 1 ou 2 objetos lá embaixo, defina a altura e clique em soltar.','happy'],
+   explain:['Descobri! Vou anotar tudo no meu caderno.','happy'],
+   challenge:['Agora é com você: use o que descobrimos para calcular.','think']},
+  tool:{chips:['g ≈ 9,8 m/s²','P = m · g','t = √(2h/g)']},
+  predict:{q:'Solto ao mesmo tempo, da mesma altura, um livro pesado e uma bola leve. Ignorando o ar, o que acontece?',
+    opts:['O livro, que é mais pesado, chega primeiro ao chão.','Os dois chegam ao chão juntos.','A bola chega primeiro, porque a gravidade age menos nela.'],ok:1,
+    yes:'Boa! Vamos conferir isso no experimento.',no:'Boa tentativa! Vamos testar para ver o que acontece de verdade.'},
+  explain:{titulo:'Gravidade e queda livre',
+    texto:'A gravidade atrai todos os objetos para o centro da Terra. Sem resistência do ar, todos caem com a mesma aceleração: g ≈ 9,8 m/s². A massa muda o peso do objeto, mas não muda o tempo de queda.',
+    formula:'t = √(2h ÷ g)',
+    pontos:['Massa (kg) é a quantidade de matéria. Peso (N) é a força da gravidade: P = m · g. O livro de 0,8 kg pesa cerca de 7,8 N.','Uma folha de papel aberta cai devagar por causa do ar, não porque a gravidade age menos nela.']},
+  concept:['Gravidade','A gravidade atrai todos os objetos para o centro da Terra, fazendo com que caiam em direção ao chão.'],
+  challenge:{type:'choice',q:'A mochila de 4 kg é solta de 1,8 m de altura. Sem resistência do ar, quanto tempo ela leva para chegar ao chão?',
+    opts:['0,19 s','0,61 s','1,84 s'],ok:1,hint:'Use t = √(2h ÷ g) com g = 9,8 m/s². A massa da mochila não entra na conta.',yes:'Isso! t = √(2 · 1,8 ÷ 9,8) ≈ 0,61 s, igual para qualquer objeto.'}
+},
+{ id:2, nome:'Inércia', cap:'Capítulo 2 · A caminho da escola', bg:'street', bgImg:'img/rua.jpg', short:'Primeira lei de Newton',
+  say:{
+   intro:['O ônibus freou de repente e meu corpo foi para a frente! Eu não estava me segurando em nada. Por quê?','oops'],
+   predict:['Vamos imaginar a cena antes de testar. O que acontece comigo?','think'],
+   lab:['Escolha a velocidade e a freada. Teste sem cinto e depois com cinto.','happy'],
+   explain:['Agora faz sentido! Vou anotar no caderno.','happy'],
+   challenge:['Esse conceito é uma questão de segurança. Vamos ver se ficou claro.','think']},
+  tool:{chips:['km/h ÷ 3,6 = m/s','v constante ⇒ ΣF = 0']},
+  predict:{q:'O ônibus a 36 km/h freia de repente. O que tende a acontecer com um passageiro de pé, sem se segurar?',
+    opts:['É empurrado para trás.','Tende a continuar indo para a frente.','Para imediatamente junto com o ônibus.'],ok:1,
+    yes:'Isso mesmo! Vamos ver na simulação.',no:'Quase! A simulação vai mostrar o que acontece.'},
+  explain:{titulo:'Primeira Lei de Newton: inércia',
+    texto:'Um corpo em repouso continua em repouso, e um corpo em movimento continua em linha reta com a mesma velocidade, a menos que uma força resultante atue sobre ele.',
+    formula:'ΣF = 0  ⇒  v constante',
+    pontos:['O freio desacelera o ônibus. O passageiro não é empurrado para a frente: ele só mantém a velocidade que já tinha.','O cinto de segurança é a força que desacelera o corpo junto com o veículo.']},
+  concept:['Inércia','Todo corpo tende a manter seu estado de repouso ou de movimento, a menos que uma força resultante atue sobre ele.'],
+  challenge:{type:'choice',q:'Um carro a 72 km/h bate em um muro. O motorista está sem cinto. O que acontece com o corpo dele?',
+    opts:['Para junto com o carro, porque está dentro dele.','Continua a 72 km/h até que algo (volante, painel, para-brisa) o pare.','É jogado para trás pela força do ar.'],ok:1,
+    hint:'Pense na primeira lei: o que mudou a velocidade do carro? E a do motorista?',yes:'Exatamente. Sem cinto, nada desacelera o corpo junto com o carro.'}
+},
+{ id:3, nome:'Força e movimento', cap:'Capítulo 3 · O laboratório', bg:'lab', bgImg:'img/laboratorio.jpg', short:'Segunda lei de Newton',
+  say:{
+   intro:['A professora pediu para movimentar uma caixa de materiais. Quanta força eu preciso fazer?','think'],
+   predict:['Pense na caixa vazia e na caixa cheia de livros.','think'],
+   lab:['Mexa na força e na massa e veja a aceleração mudar. Teste pelo menos 3 combinações.','happy'],
+   explain:['A conta é simples! Vou registrar no caderno.','happy'],
+   challenge:['Última tarefa da professora: acerte a força com a caixa de 8 kg.','think']},
+  tool:{chips:['1 N = 1 kg·m/s²','a = F ÷ m']},
+  predict:{q:'Empurro uma caixa vazia e depois uma caixa cheia de livros, sempre com a mesma força. Qual ganha velocidade mais rápido?',
+    opts:['A caixa cheia, porque tem mais massa.','A caixa vazia, porque a mesma força dá mais aceleração a menos massa.','As duas igual, porque a força é a mesma.'],ok:1,
+    yes:'Perfeito! Vamos medir isso.',no:'Boa tentativa! Os números vão ajudar a enxergar.'},
+  explain:{titulo:'Segunda Lei de Newton',
+    texto:'A aceleração de um corpo é proporcional à força resultante e inversamente proporcional à sua massa. No laboratório, sem atrito, toda a força aplicada vira aceleração.',
+    formula:'F = m · a',
+    pontos:['Dobrar a força dobra a aceleração.','Dobrar a massa reduz a aceleração à metade.','1 newton (N) é a força que dá 1 m/s² a uma massa de 1 kg.']},
+  concept:['Segunda lei de Newton','A força resultante é igual à massa vezes a aceleração: F = m · a. Mais massa, menos aceleração para a mesma força.'],
+  challenge:{type:'lab',q:'Com a caixa de 8 kg, aplique a força que produz aceleração de 3,0 m/s².',hint:'Isole a força: F = m · a. Com m = 8 kg e a = 3 m/s², qual é F?',yes:'Isso! F = 8 · 3 = 24 N.'}
+},
+{ id:4, nome:'Energia', cap:'Capítulo 4 · O recreio', bg:'park', bgImg:'img/patio.jpg', short:'Energia potencial e cinética',
+  say:{
+   intro:['No recreio, o balanço sobe e desce sem parar. Em que ponto ele vai mais rápido?','think'],
+   predict:['Olhe bem o movimento do balanço e faça sua aposta.','think'],
+   lab:['Escolha a altura inicial, solte o balanço e acompanhe as barras de energia.','happy'],
+   explain:['A energia só se transforma! Anotando no caderno.','happy'],
+   challenge:['Quero chegar a 6 m/s no ponto mais baixo. De que altura devo soltar?','think']},
+  tool:{chips:['Ep = m·g·h','Ec = ½·m·v²','1 J = 1 N·m']},
+  predict:{q:'Solto o balanço de uma posição alta. Em que ponto da trajetória a velocidade é maior?',
+    opts:['No ponto mais alto, onde ele parte.','No ponto mais baixo.','É a mesma velocidade em todos os pontos.'],ok:1,
+    yes:'Isso! Vamos ver as barras de energia.',no:'Quase! A simulação mostra a energia trocando de forma.'},
+  explain:{titulo:'Conservação da energia mecânica',
+    texto:'Em um modelo ideal, sem atrito nem resistência do ar, a soma da energia potencial gravitacional com a energia cinética permanece constante. No alto, a energia está guardada na altura. Embaixo, virou movimento.',
+    formula:'m·g·h = ½·m·v²  ⇒  v = √(2·g·h)',
+    pontos:['A velocidade no ponto mais baixo não depende da massa de quem balança.','No mundo real, o atrito e o ar transformam parte da energia em calor, e o balanço vai parando.']},
+  concept:['Conservação de energia','A energia potencial vira energia cinética na descida e volta a ser potencial na subida. A soma se mantém no modelo ideal.'],
+  challenge:{type:'lab',q:'Ajuste a altura inicial para o balanço passar pelo ponto mais baixo a 6 m/s (margem de 0,2 m/s).',hint:'Use v² = 2·g·h. Para v = 6 m/s, h = 36 ÷ 19,6 ≈ ?',yes:'Isso! h = v² ÷ 2g ≈ 1,84 m.'}
+}
+];
+LEVELS.push({ id:5, nome:'Atrito e curvas', cap:'Capítulo 5 · Passeio de patins', bg:'track', bgImg:'img/ciclovia.jpg', pose:'luna_patins', short:'Atrito e movimento circular',
+  say:{
+   intro:['Vou fazer a curva da ciclovia de patins, mas o chão está molhado. Será que dá para manter a velocidade?','oops'],
+   predict:['Pense no que segura a bicicleta dentro da curva.','think'],
+   lab:['Escolha o piso, o raio e a velocidade. Depois entre na curva!','happy'],
+   explain:['Entendi! É o atrito que faz a curva. Anotando no caderno.','happy'],
+   challenge:['Desafio final! Qual é a maior velocidade segura nesta curva molhada?','think']},
+  tool:{chips:['Fc = m·v²/R','Fat máx = μ·m·g','v máx = √(μ·g·R)']},
+  predict:{q:'Uma patinadora faz a mesma curva no asfalto seco e no asfalto molhado. O que acontece com a velocidade máxima para não derrapar?',
+    opts:['Aumenta, porque o chão molhado é mais liso.','Diminui, porque há menos atrito para segurar a patinadora.','Não muda, porque a curva é a mesma.'],ok:1,
+    yes:'Isso! Vamos medir quanto muda.',no:'Boa tentativa! A simulação mostra o papel do atrito.'},
+  explain:{titulo:'Atrito e força centrípeta',
+    texto:'Em uma curva, alguma força precisa puxar a patinadora para o centro. Quem faz isso é o atrito entre o pneu e o chão: ele é a força centrípeta. O atrito tem um limite, μ·m·g. Se a força necessária, m·v²/R, passar desse limite, a patinadora derrapa e segue em linha reta, como diz a inércia.',
+    formula:'v máx = √(μ · g · R)',
+    pontos:['Chão molhado ou de terra tem μ menor, então a velocidade máxima na curva também é menor.','Curvas mais fechadas (R menor) exigem velocidades menores.']},
+  concept:['Atrito e curvas','O atrito do pneu com a pista é a força que faz a patinadora contornar a curva. Sem atrito suficiente, ela segue reto.'],
+  challenge:{type:'lab',q:'Na curva de raio 20 m, com asfalto molhado (μ = 0,4), ajuste a maior velocidade que ainda faz a curva sem derrapar (margem de 2 km/h).',hint:'Calcule v = √(μ·g·R) = √(0,4 · 9,8 · 20) em m/s e converta para km/h (multiplique por 3,6).',yes:'Isso! v máx ≈ 8,9 m/s, ou cerca de 32 km/h.'}
+});
+LEVELS.push({ id:6, nome:'Arremesso', cap:'Atividade extra · Quadra do recreio', bg:'park', bgImg:'img/patio.jpg', extra:true, short:'Lançamento oblíquo: ângulo e força',
+  say:{
+   intro:['Quero acertar a cesta da quadra! Mas a bola faz uma curva no ar. Qual ângulo devo usar?','think'],
+   predict:['Pense na trajetória da bola antes de arremessar.','think'],
+   lab:['Escolha o ângulo e a força e arremesse. Observe a trajetória da bola.','happy'],
+   explain:['A bola desenha uma parábola! Anotando no caderno.','happy'],
+   challenge:['Agora é pra valer: acerte a cesta!','think']},
+  tool:{chips:['vx = v₀·cos θ','vy = v₀·sen θ − g·t','g ≈ 9,8 m/s²']},
+  predict:{q:'Arremesso uma bola com a mesma força e sem resistência do ar. Qual ângulo faz a bola chegar mais longe?',
+    opts:['Quase reto, perto de 10°.','Perto de 45°.','Quase vertical, perto de 80°.'],ok:1,
+    yes:'Isso! Vamos conferir no experimento.',no:'Boa tentativa! Teste ângulos diferentes e compare.'},
+  explain:{titulo:'Lançamento oblíquo',
+    texto:'Quando a bola sai em um ângulo, o movimento se divide em dois. Na horizontal, a velocidade não muda (sem ar). Na vertical, a gravidade freia a subida e acelera a descida. Juntos, os dois movimentos formam uma curva chamada parábola.',
+    formula:'y = y₀ + v₀·sen θ·t − ½·g·t²',
+    pontos:['Para chegar o mais longe possível, o ângulo ideal fica perto de 45°. Para entrar na cesta, um ângulo maior ajuda.','Arremessos mais altos descem "em pé" e passam pelo aro com mais folga. Os mais retos chegam "deitados" e batem no aro.']},
+  concept:['Lançamento oblíquo','A bola mantém a velocidade horizontal e sofre a gravidade na vertical. O caminho dela é uma parábola.'],
+  challenge:{type:'lab',q:'Acerte a cesta! O aro está a 3,05 m de altura e a 4,0 m de distância. Se a bola chegar "deitada", ela bate no aro.',hint:'Com 45° ou menos a bola chega deitada. Use 60° ou 75° e ajuste a força aos poucos, até passar pelo centro do aro.',yes:'Cesta! Com um arco mais alto, a bola entra em ângulo maior e o aro fica mais "largo" para ela.'}
+});
+const EXTRA=[
+ {okImg:'terra',rotulo:'Fórmula do tempo de queda',exemplo:{img:'maca',t:'Objetos caem, mesmo se forem leves, porque a gravidade age em todos eles.'},aprendi:['Gravidade','Queda livre','Aceleração da gravidade']},
+ {rotulo:'Condição de inércia',exemplo:{img:'car',t:'Quando um carro freia, os passageiros seguem para a frente. Por isso existe o cinto.'},aprendi:['Primeira lei de Newton','Inércia','Segurança no trânsito']},
+ {rotulo:'Fórmula da segunda lei',exemplo:{t:'Empurrar um carrinho de supermercado vazio é bem mais fácil do que empurrá-lo cheio.'},aprendi:['Segunda lei de Newton','Força, massa e aceleração','Unidade newton (N)']},
+ {rotulo:'Velocidade na descida',exemplo:{t:'Em uma montanha-russa, a maior velocidade fica no ponto mais baixo do trilho.'},aprendi:['Energia potencial','Energia cinética','Conservação de energia']}
+];
+EXTRA.push({rotulo:'Velocidade máxima na curva',exemplo:{t:'As placas de reduzir a velocidade antes das curvas existem porque o atrito do pneu com a pista tem um limite.'},aprendi:['Força de atrito','Força centrípeta','Movimento circular']});
+EXTRA.push({okImg:'bola',rotulo:'Movimento da bola',exemplo:{t:'Um chute a gol e um arremesso de basquete seguem o mesmo tipo de curva: uma parábola.'},aprendi:['Lançamento oblíquo','Velocidade horizontal e vertical','Ângulo e alcance']});
+LEVELS.forEach((L,i)=>Object.assign(L,EXTRA[i]));
+const STAGES=[['intro','Situação'],['predict','Previsão'],['lab','Experimento'],['explain','Explicação'],['challenge','Desafio']];
+
+/* ---------- estado ---------- */
+const S={lv:0,stage:'intro',sel:['livro'],cleanup:null,first:{p:true,c:true},gate:false,onSel:null,started:false};
+
+/* ---------- utilidades de canvas ---------- */
+function mkCanvas(host,h){
+  const c=document.createElement('canvas');c.className='cv';c.style.height=h+'px';host.appendChild(c);
+  const ctx=c.getContext('2d');const dpr=Math.min(2,window.devicePixelRatio||1);
+  const api={c,ctx,H:h,redraw:null,W:()=>c.clientWidth};
+  const size=()=>{c.width=Math.max(1,c.clientWidth*dpr);c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)};
+  size();
+  const ro=new ResizeObserver(()=>{size();api.redraw&&api.redraw()});ro.observe(c);
+  api.stop=()=>ro.disconnect();
+  return api;
+}
+function addLoop(fn){let id,last=performance.now(),on=true;
+  const f=t=>{if(!on)return;const dt=Math.min(.05,(t-last)/1000);last=t;fn(dt);id=requestAnimationFrame(f)};
+  id=requestAnimationFrame(f);return()=>{on=false;cancelAnimationFrame(id)}}
+function text(ctx,s,x,y,o={}){ctx.save();ctx.fillStyle=o.c||'#fff4e2';ctx.font=o.f||'700 13px Nunito,sans-serif';ctx.textAlign=o.a||'left';ctx.fillText(s,x,y);ctx.restore()}
+
+/* ---------- cena, balão, painel ---------- */
+function say(txt,mood){$('#bubble').textContent=txt;if(mood)$('#girl').innerHTML=girl(mood)}
+function setGate(){S.gate=true;const b=$('#next');if(b){b.disabled=false}const h=$('#gateHint');if(h)h.textContent='Pronto! Você já pode continuar.'}
+function tracker(stage){
+  const idx=STAGES.findIndex(s=>s[0]===stage);
+  return `<div class="track">${STAGES.map((s,i)=>`<span class="${stage==='done'||i<idx?'ok':i===idx?'on':''}">${s[1]}</span>`).join('')}</div>`;
+}
+function go(stage){S.stage=stage;if(stage==='explain'){P.found[LEVELS[S.lv].id]=Math.max(P.found[LEVELS[S.lv].id]||0,1);save()}render()}
+
+function render(){
+  if(S.cleanup){S.cleanup();S.cleanup=null}
+  S.onSel=null;S.gate=false;
+  const L=LEVELS[S.lv];
+  const sc=$('#scene');
+  sc.classList.toggle('fullpose',!!L.pose);$('#girl').classList.toggle('full',!!L.pose);
+  if(L.bgImg){$('#bg').innerHTML='';sc.classList.add('photo');sc.style.backgroundImage='url('+L.bgImg+')'}
+  else{sc.classList.remove('photo');sc.style.backgroundImage='';$('#bg').innerHTML=BG[L.bg]}
+  $('#chap').textContent=L.cap;
+  const sl=L.say[S.stage==='done'?'explain':S.stage];
+  say(S.stage==='done'?'Missão cumprida! Quer ver o próximo desafio?':sl[0],(S.stage==='done'||S.stage==='explain')?'cheer':sl[1]);
+  const lab=$('#lab');
+  const head=`<div class="lab-h"><span class="fl">⚗️</span>Experimento: ${L.nome}</div>${tracker(S.stage)}`;
+  lab.innerHTML=head+'<div id="stg" style="display:grid;gap:10px;flex:1;align-content:start"></div>';
+  const stg=$('#stg');
+  ({intro:stIntro,predict:stPredict,lab:stLab,explain:stExplain,challenge:stChallenge,done:stDone})[S.stage](stg,L);
+  renderDock(L);
+  updateStars();
+}
+
+function stIntro(stg,L){
+  stg.innerHTML=`${S.lv===0?'<img class="intro-img" src="img/livro_cai.png" alt="">':''}<div class="card"><h3>${L.cap.split(' · ')[1]}</h3><p>${L.short}. Você vai prever, experimentar e descobrir a regra por trás de uma situação do dia a dia.</p></div>
+  <div class="foot"><button class="btn go" id="next">Vamos investigar →</button></div>`;
+  $('#next').onclick=()=>{S.first={p:true,c:true};go('predict')};
+}
+
+function stPredict(stg,L){
+  const p=L.predict;
+  stg.innerHTML=`<p class="q">${p.q}</p><div class="opts">${p.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="fb"></div><div class="foot" id="ft"></div>`;
+  stg.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,ok=i===p.ok;
+    stg.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+    stg.querySelectorAll('.opt')[p.ok].classList.add('right');
+    if(!ok)b.classList.add('wrong');
+    if(ok&&S.first.p&&!(P.stars[L.id]||{}).p)award(L.id,'p');
+    say(ok?p.yes:p.no,ok?'cheer':'oops');
+    $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'✔ '+p.yes+(S.first.p?' (+1 estrela)':''):p.no}</div>`;
+    $('#ft').innerHTML=`<button class="btn go" id="next">Conferir minha hipótese →</button>`;
+    $('#next').onclick=()=>go('lab');
+  });
+}
+
+function stLab(stg,L){
+  stg.innerHTML=`<div id="host" style="display:grid;gap:10px"></div><div class="foot"><button class="btn go" id="next" disabled>Continuar →</button><div class="hint" id="gateHint"></div></div>`;
+  const C={done:setGate,say};
+  S.cleanup=[lab1,lab2,lab3,lab4,lab5,lab6][S.lv]($('#host'),C,'lab');
+  $('#next').onclick=()=>go('explain');
+}
+
+function stExplain(stg,L){
+  const e=L.explain,x=L.exemplo;
+  stg.innerHTML=`<div class="ok-card${L.okImg?' with-img':''}"><div><div class="ok-h"><span class="tick">✔</span>Muito bem!</div><p><b>${e.titulo}.</b> ${e.texto}</p></div>${L.okImg?`<img src="img/${L.okImg}.png" alt="">`:''}</div>
+  <div class="dica-card"><span class="bulb">i</span><div><h4>Você sabia?</h4><p>${e.pontos[0]}</p></div></div>
+  <div class="box-formula"><div class="formula-label">${L.rotulo}</div><div class="formula-math">${e.formula}</div></div>
+  <div class="card-exemplo">${x.img?`<img src="img/${x.img}.png" alt="">`:''}<div class="exemplo-texto"><h4>Exemplo do dia a dia</h4><p>${x.t}</p></div></div>
+  ${e.pontos[1]?`<div class="dica-card"><span class="bulb">+</span><div><p>${e.pontos[1]}</p></div></div>`:''}
+  <div class="hint">Descoberta registrada no Caderno.</div>
+  <div class="foot"><button class="btn hot" id="next">Ir para o desafio →</button></div>`;
+  $('#next').onclick=()=>go('challenge');
+}
+
+function stChallenge(stg,L){
+  const c=L.challenge;
+  const finish=()=>{
+    if(S.first.c&&!(P.stars[L.id]||{}).c)award(L.id,'c');
+    P.found[L.id]=2;if(!L.extra)P.unlocked=Math.max(P.unlocked,Math.min(LEVELS.length+1,L.id+1));save();
+    say(c.yes,'cheer');
+  };
+  if(c.type==='choice'){
+    stg.innerHTML=`<p class="q">${c.q}</p><div class="opts">${c.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div id="fb"></div><div class="foot" id="ft"></div>`;
+    stg.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.i;
+      if(i===c.ok){
+        stg.querySelectorAll('.opt').forEach(x=>x.disabled=true);b.classList.add('right');
+        finish();
+        $('#fb').innerHTML=`<div class="fb ok">✔ ${c.yes}${S.first.c?' (+1 estrela)':''}</div>`;
+        $('#ft').innerHTML=`<button class="btn hot" id="next">Concluir fase →</button>`;
+        $('#next').onclick=()=>go('done');
+      }else{
+        S.first.c=false;b.classList.add('wrong');b.disabled=true;
+        say('Ainda não. '+c.hint,'oops');
+        $('#fb').innerHTML=`<div class="fb no">Dica: ${c.hint}</div>`;
+      }
+    });
+  }else{
+    stg.innerHTML=`<p class="q">${c.q}</p><div id="host" style="display:grid;gap:10px"></div><div id="fb"></div><div class="foot" id="ft"></div>`;
+    const C={say,
+      confirm(ok){
+        if(ok){finish();$('#fb').innerHTML=`<div class="fb ok">✔ ${c.yes}${S.first.c?' (+1 estrela)':''}</div>`;
+          $('#ft').innerHTML=`<button class="btn hot" id="next">Concluir fase →</button>`;$('#next').onclick=()=>go('done')}
+        else{S.first.c=false;say('Ainda não. '+c.hint,'oops');$('#fb').innerHTML=`<div class="fb no">Dica: ${c.hint}</div>`}
+      }};
+    S.cleanup=[null,null,lab3,lab4,lab5,lab6][S.lv]($('#host'),C,'challenge');
+  }
+}
+
+function stDone(stg,L){
+  const st=P.stars[L.id]||{};const last=S.lv===LEVELS.length-1;
+  stg.innerHTML=`<div class="big-stars"><span class="${st.p?'on':''}">★</span><span class="${st.c?'on':''}">★</span></div>
+  <div class="banner-concluido"><img src="img/trofeu.png" alt=""><span>Experiência concluída!</span></div><div class="card"><h3>Fase concluída: ${L.nome}</h3><p>${last?'Você concluiu a atividade extra e todos os capítulos de Aventuras da Física. Parabéns, cientista!':(LEVELS[S.lv+1].extra?'Você liberou a atividade extra: <b>':'Você liberou o próximo capítulo: <b>')+LEVELS[S.lv+1].nome+'</b>.'}</p>
+  <p class="kbd">1 estrela pela previsão certa de primeira, 1 pelo desafio certo de primeira.</p></div>
+  <div class="foot">${last?'<button class="btn hot" id="next">Ver o mapa</button>':'<button class="btn hot" id="next">Próximo capítulo →</button>'}<button class="btn-ghost" id="again" style="justify-content:center">Refazer esta fase</button></div>`;
+  $('#next').onclick=()=>{if(last)openMap();else{S.lv++;S.stage='intro';S.sel=['livro'];render()}};
+  $('#again').onclick=()=>{S.stage='intro';render()};
+}
+
+/* ---------- dock ---------- */
+function renderDock(L){
+  const t=$('#tools');
+  t.innerHTML=`<span class="lbl">Ferramentas</span>${L.tool.chips.map(c=>`<span class="chip">${c}</span>`).join('')}`;
+  const known=(P.found[L.id]||0)>=1||['explain','challenge','done'].includes(S.stage);
+  const cn=$('#concept');
+  cn.classList.toggle('lock',!known);
+  const atom='<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#3b6fb0" stroke-width="3.5"><ellipse cx="32" cy="32" rx="26" ry="10"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(120 32 32)"/></g><circle cx="32" cy="32" r="6" fill="#e03131"/></svg>';
+  cn.innerHTML=known?`${atom}<div><h4>${L.concept[0]}</h4><p>${L.concept[1]}</p></div>`
+    :`${atom}<div><h4>Conceito a descobrir</h4><p>${S.lv===0?'Selecione um objeto para começar a investigar.':'Complete o experimento para registrar o que você descobriu.'}</p></div>`;
+}
+
+/* ---------- disposição comum dos experimentos ---------- */
+function labShell(ctrl,play,below=''){
+  return `<div class="labgrid"><div class="ctls">${ctrl}</div><div class="exp"><div class="cvwrap" id="cw"></div><div class="playrow">${play}</div>${below}</div></div>`;
+}
+
+/* ---------- LAB 1: queda livre ---------- */
+function lab1(host,C){
+  let height=1.5,slow=true,t=null,tf=0,pair=false,rows=[],running=false;
+  const label=()=>S.sel.length===1?'Soltar '+OBJS[S.sel[0]].art+' '+OBJS[S.sel[0]].nome:'Soltar os dois';
+  host.innerHTML=labShell(`
+    <div class="card-investigar"><div class="investigar-conteudo"><div class="investigar-subtitulo">Objetos (1 ou 2)</div>
+      <div class="grid-objetos col" id="go">${Object.keys(OBJS).map(k=>`<button class="btn-objeto${S.sel.includes(k)?' selecionado':''}" data-k="${k}" aria-pressed="${S.sel.includes(k)}"><img src="img/${IMGS[k]}.png" alt=""><span>${OBJS[k].nome}</span></button>`).join('')}</div></div></div>
+    <div class="altura-container"><div class="altura-titulo">Altura</div><div class="altura-botoes" id="hs">${[['Baixa',.5],['Média',1.5],['Alta',2.5]].map(([n,v])=>`<button class="btn-altura${v===height?' ativo':''}" data-h="${v}">${n}<small>${fmt(v,1)} m</small></button>`).join('')}</div></div>
+    <label class="chk"><input type="checkbox" id="slow" checked> Câmera lenta (¼)</label>`,
+    `<button class="btn-soltar" id="drop"></button>`,
+    `<table class="tbl"><thead><tr><th>Objeto</th><th>Massa</th><th>Peso</th><th>Tempo</th></tr></thead><tbody id="rows"></tbody></table>`);
+  const dropBtn=$('#drop');dropBtn.textContent=label();
+  const cv=mkCanvas($('#cw'),250);const ctx=cv.ctx;
+  const FLOOR=cv.H-26,SC=(FLOOR-16)/2.7,RX=44;
+  const xs=()=>{const n=S.sel.length,W=cv.W();return S.sel.map((_,i)=>RX+(W-RX)*((i+1)/(n+1)))};
+  cv.redraw=()=>{
+    const W=cv.W();ctx.clearRect(0,0,W,cv.H);
+    ctx.fillStyle='#241b5c';ctx.fillRect(0,0,W,cv.H);
+    ctx.fillStyle='#c88a55';ctx.fillRect(0,FLOOR,W,cv.H-FLOOR);
+    ctx.strokeStyle='#4d4299';ctx.fillStyle='#bdb4e8';ctx.font='600 11px Nunito,sans-serif';ctx.lineWidth=1;
+    for(let m=0;m<=2.5;m+=.5){const y=FLOOR-m*SC;ctx.beginPath();ctx.moveTo(RX-8,y);ctx.lineTo(W,y);ctx.setLineDash([3,5]);ctx.stroke();ctx.setLineDash([]);ctx.fillText(fmt(m,1)+' m',4,y-3)}
+    ctx.strokeStyle='#ffb62e';ctx.lineWidth=2;ctx.setLineDash([6,4]);const hy=FLOOR-height*SC;ctx.beginPath();ctx.moveTo(RX-8,hy);ctx.lineTo(W,hy);ctx.stroke();ctx.setLineDash([]);
+    const X=xs();
+    S.sel.forEach((k,i)=>{
+      if(t!=null){for(let g=0.1;g<Math.min(t,tf);g+=0.1){const yy=Math.max(0,height-.5*G*g*g);drawObj(ctx,k,X[i],FLOOR-yy*SC,1,.2)}}
+      const y=t==null?height:Math.max(0,height-.5*G*Math.min(t,tf)**2);
+      drawObj(ctx,k,X[i],FLOOR-y*SC,1);
+    });
+    if(t!=null)text(ctx,'t = '+fmt(Math.min(t,tf),2)+' s',W-10,22,{a:'right',f:'700 18px Fredoka,sans-serif',c:'#ffb62e'});
+  };
+  const showRows=()=>{$('#rows').innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${fmt(r.m,1)} kg</td><td>${fmt(r.m*G,1)} N</td><td><b>${fmt(r.t,2)} s</b></td></tr>`).join('')||'<tr><td colspan="4" class="kbd">Os resultados aparecem aqui depois de soltar.</td></tr>'};
+  showRows();cv.redraw();
+  Object.keys(IMG).forEach(k=>{if(!IMG[k].complete)IMG[k].addEventListener('load',()=>cv.redraw(),{once:true})});
+  $('#go').onclick=e=>{
+    const b=e.target.closest('.btn-objeto');if(!b||running)return;const k=b.dataset.k;
+    if(S.sel.includes(k)){if(S.sel.length>1)S.sel=S.sel.filter(x=>x!==k)}
+    else S.sel=S.sel.length>=2?[S.sel[1],k]:[...S.sel,k];
+    $('#go').querySelectorAll('.btn-objeto').forEach(x=>{const on=S.sel.includes(x.dataset.k);x.classList.toggle('selecionado',on);x.setAttribute('aria-pressed',on)});
+    dropBtn.textContent=label();t=null;cv.redraw();
+  };
+  $('#hs').onclick=e=>{const b=e.target.closest('button');if(!b||running)return;height=+b.dataset.h;$('#hs').querySelectorAll('button').forEach(x=>x.classList.toggle('ativo',x===b));t=null;cv.redraw()};
+  $('#slow').onchange=e=>slow=e.target.checked;
+  dropBtn.onclick=()=>{if(running)return;running=true;t=0;tf=Math.sqrt(2*height/G);dropBtn.disabled=true};
+  const stop=addLoop(dt=>{
+    if(!running)return;
+    t+=dt*(slow?.25:1);
+    if(t>=tf){
+      t=tf;running=false;dropBtn.disabled=false;
+      rows=S.sel.map(k=>({n:OBJS[k].nome,m:OBJS[k].m,t:tf}));showRows();
+      if(S.sel.length===2&&OBJS[S.sel[0]].m!==OBJS[S.sel[1]].m){pair=true;
+        C.say('Olha só! '+OBJS[S.sel[0]].nome+' ('+fmt(OBJS[S.sel[0]].m,1)+' kg) e '+OBJS[S.sel[1]].nome.toLowerCase()+' ('+fmt(OBJS[S.sel[1]].m,1)+' kg) chegaram juntos!','cheer');C.done()}
+      else if(!pair)C.say('Funcionou! Agora escolha 2 objetos de massas diferentes e solte os dois juntos.','happy');
+    }
+    cv.redraw();
+  });
+  return()=>{stop();cv.stop()};
+}
+
+/* ---------- LAB 2: inércia no ônibus ---------- */
+function lab2(host,C){
+  let v0=40,acc=5,belt=false,run=null,mode='brake';
+  const done={nb:false,b:false};
+  host.innerHTML=labShell(`
+    <div><span class="lbl">Velocidade</span><input id="spd" type="range" min="20" max="80" step="10" value="40"><div class="rd"><span>Inicial</span><b id="spdv">40 km/h</b></div></div>
+    <div><span class="lbl">Freada</span><div class="seg" id="ac">${[['Suave',2],['Forte',5],['Brusca',8]].map(([n,v])=>`<button data-a="${v}" class="${v===acc?'on':''}">${n}<small>${v} m/s²</small></button>`).join('')}</div></div>
+    <label class="chk"><input type="checkbox" id="belt"> Passageira com cinto</label>`,
+    `<button class="btn go" id="brk">🛑 Frear</button><button class="btn go" id="acc">🚀 Arrancar</button>`,
+    `<div class="rd"><span>Ônibus</span><b id="vb">0 km/h</b><span>Passageira</span><b id="vp">0 km/h</b></div>`);
+  const cv=mkCanvas($('#cw'),230);const ctx=cv.ctx;
+  const SC=26,BL=9,HALF=2.2; // px/m, comprimento, folga (m)
+  let off=0,vb=0,vp=0,rel=0,t=0,hit=false;
+  const draw=()=>{
+    const W=cv.W(),H=cv.H;ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#2b2160';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#3c3a5c';ctx.fillRect(0,H-46,W,46);
+    ctx.fillStyle='#fff4e2';for(let x=-((off*SC)%90);x<W;x+=90)ctx.fillRect(x,H-24,44,5);
+    const bw=Math.min(W-20,380),bh=bw*402/900,bx=W/2-bw/2,by=H-46+6-bh,bi=IMG.onibus;
+    if(bi.complete&&bi.naturalWidth)ctx.drawImage(bi,bx,by,bw,bh);
+    else{ctx.fillStyle='#ffc419';ctx.beginPath();ctx.roundRect(bx,by,bw,bh,12);ctx.fill()}
+    text(ctx,'frente ▶',bx+bw-6,by-6,{a:'right',f:'700 12px Nunito',c:'#bdb4e8'});
+    // passageira dentro da janela
+    const wy0=by+bh*.15,wy1=by+bh*.47,sc=(wy1-wy0)/92,px=W/2+rel*SC*.8,fy=wy1;
+    ctx.save();ctx.beginPath();ctx.rect(bx+bw*.04,wy0-2,bw*.74,wy1-wy0+4);ctx.clip();
+    ctx.translate(px,fy);ctx.scale(sc,sc);
+    if(belt){ctx.fillStyle='#7a46d6';ctx.fillRect(-34,-46,10,46)}
+    ctx.rotate((vp-vb)*0.035);
+    ctx.fillStyle='#4a79b8';ctx.fillRect(-9,-34,7,34);ctx.fillRect(2,-34,7,34);
+    ctx.fillStyle='#2f9c93';ctx.beginPath();ctx.roundRect(-13,-72,26,40,8);ctx.fill();
+    if(belt){ctx.strokeStyle='#ffb62e';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-11,-70);ctx.lineTo(11,-38);ctx.stroke()}
+    ctx.fillStyle='#8d5a3b';ctx.beginPath();ctx.arc(0,-84,12,0,7);ctx.fill();
+    ctx.fillStyle='#2b160b';ctx.beginPath();ctx.arc(0,-90,12,Math.PI,0);ctx.fill();ctx.beginPath();ctx.arc(-9,-86,6,0,7);ctx.fill();
+    ctx.restore();
+    if(hit)text(ctx,'Bateu no banco da frente!',W/2,16,{a:'center',f:'700 17px Fredoka',c:'#ff6b6b'});
+    text(ctx,'t = '+fmt(t,1)+' s',10,22,{f:'700 15px Fredoka',c:'#ffb62e'});
+  };
+  cv.redraw=draw;
+  const out=()=>{$('#vb').textContent=fmt(vb*3.6,0)+' km/h';$('#vp').textContent=fmt(vp*3.6,0)+' km/h'};
+  const reset=()=>{vb=0;vp=0;rel=0;t=0;hit=false;run=null;$('#brk').disabled=$('#acc').disabled=false;out();draw()};
+  draw();out();
+  $('#spd').oninput=e=>{v0=+e.target.value;$('#spdv').textContent=v0+' km/h';if(!run){vb=0;vp=0;out()}};
+  $('#ac').onclick=e=>{const b=e.target.closest('button');if(!b)return;acc=+b.dataset.a;$('#ac').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#belt').onchange=e=>{belt=e.target.checked;draw()};
+  $('#brk').onclick=()=>{if(run)return;reset();mode='brake';vb=vp=v0/3.6;run={belt};$('#brk').disabled=$('#acc').disabled=true;C.say(belt?'Com cinto, eu desacelero junto com o ônibus.':'Olha o ônibus frear. E eu?','oops')};
+  $('#acc').onclick=()=>{if(run)return;reset();mode='go';vb=vp=0;run={belt};$('#brk').disabled=$('#acc').disabled=true;C.say('Agora o ônibus vai arrancar!','think')};
+  const stop=addLoop(dt=>{
+    if(!run){draw();return}
+    t+=dt;
+    const a=acc;
+    if(mode==='brake'){
+      const dvb=Math.min(vb,a*dt);vb-=dvb;
+      if(run.belt){vp=vb}
+      else if(!hit){rel+=(vp-vb)*dt-0; // mesmo referencial do ônibus: rel = ∫(vp-vb)dt
+        if(rel>=HALF){rel=HALF;hit=true;vp=vb}}
+      else vp=vb;
+      off+=vb*dt;
+      if(vb<=0.001){if(run.belt)done.b=true;else done.nb=true;finish()}
+    }else{
+      vb+=a*dt;off+=vb*dt;
+      if(run.belt)vp=vb;else{rel+=(vp-vb)*dt;vp=0; if(rel<=-HALF){rel=-HALF;vp=vb}}
+      if(t>2.5)finish();
+    }
+    out();draw();
+  });
+  function finish(){
+    run=null;$('#brk').disabled=$('#acc').disabled=false;
+    if(mode==='brake'){
+      if(hit)C.say('Sem cinto, meu corpo seguiu a 40 km/h até bater! O ônibus parou, eu não.','oops');
+      else if(done.b&&!done.nb)C.say('Com cinto fico segura. Agora teste sem cinto.','think');
+    }else C.say(belt?'Com cinto, vou junto.':'Fui para trás em relação ao ônibus: ele saiu e eu fiquei para trás.','think');
+    if(done.nb&&done.b)C.done();else if(done.nb&&!done.b)C.say('Agora marque o cinto e freie de novo.','think');
+  }
+  return()=>{stop();cv.stop()};
+}
+
+/* ---------- LAB 3: F = m·a ---------- */
+function lab3(host,C,mode){
+  const ch=mode==='challenge';
+  let F=ch?10:10,m=ch?8:5,run=false,x=0,v=0,t=0,off=0;const combos=new Set();
+  host.innerHTML=labShell(`
+    <div><span class="lbl">Força</span><input id="f" type="range" min="0" max="50" step="1" value="${F}"><div class="rd"><span>Aplicada</span><b id="fv"></b></div></div>
+    <div><span class="lbl">Massa</span><input id="m" type="range" min="1" max="20" step="1" value="${m}" ${ch?'disabled':''}><div class="rd"><span>Da caixa</span><b id="mv"></b></div></div>
+    <div class="rd"><span>a = F ÷ m</span><b id="av"></b></div>
+    ${ch?'<div class="target">Meta: aceleração de 3,0 m/s² com massa de 8 kg.</div>':''}`,
+    `<button class="btn go" id="push">▶ Empurrar</button>${ch?'<button class="btn hot" id="ok">Confirmar resposta</button>':''}`);
+  const cv=mkCanvas($('#cw'),230);const ctx=cv.ctx;
+  const info=()=>{$('#fv').textContent=F+' N';$('#mv').textContent=m+' kg';$('#av').textContent=fmt(F/m,2)+' m/s²'};
+  const draw=()=>{
+    const W=cv.W(),H=cv.H;ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#241b5c';ctx.fillRect(0,0,W,H);
+    const fy=H-34;ctx.fillStyle='#8d5a3b';ctx.fillRect(0,fy,W,34);
+    ctx.fillStyle='#b98a5a';for(let i=-((off*18)%60);i<W;i+=60)ctx.fillRect(i,fy+4,30,4);
+    const bx=W*.42,bw=(40+Math.cbrt(m)*16)*1.5,ci=IMG.caixa;
+    let bh=bw*.92;
+    if(ci.complete&&ci.naturalWidth){bh=bw*ci.naturalHeight/ci.naturalWidth;ctx.drawImage(ci,bx-bw/2,fy-bh+6,bw,bh)}
+    else{ctx.fillStyle='#d9a066';ctx.fillRect(bx-bw/2,fy-bh,bw,bh)}
+    ctx.fillStyle='#fdf0d8';ctx.beginPath();ctx.roundRect(bx-26,fy-bh*.22-12,52,24,12);ctx.fill();
+    text(ctx,m+' kg',bx,fy-bh*.22+5,{a:'center',f:'700 14px Fredoka',c:'#3a2300'});
+    const al=F*3.2,ay=fy-bh*.3,ax=bx-bw/2+6;
+    if(al>0){ctx.strokeStyle='#ffb62e';ctx.fillStyle='#ffb62e';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(ax-al-12,ay);ctx.lineTo(ax-6,ay);ctx.stroke();ctx.beginPath();ctx.moveTo(ax-2,ay);ctx.lineTo(ax-14,ay-9);ctx.lineTo(ax-14,ay+9);ctx.fill();text(ctx,F+' N',ax-al/2-10,ay-12,{a:'center',f:'700 13px Fredoka',c:'#ffb62e'})}
+    text(ctx,'v = '+fmt(v,1)+' m/s',W-10,22,{a:'right',f:'700 16px Fredoka',c:'#5ad1ff'});
+    text(ctx,'x = '+fmt(x,1)+' m   t = '+fmt(t,1)+' s',W-10,42,{a:'right',f:'700 13px Nunito',c:'#bdb4e8'});
+  };
+  cv.redraw=draw;info();draw();
+  $('#f').oninput=e=>{F=+e.target.value;info();if(!run){x=0;v=0;t=0;draw()}};
+  $('#m').oninput=e=>{m=+e.target.value;info();if(!run){x=0;v=0;t=0;draw()}};
+  $('#push').onclick=()=>{if(run)return;x=0;v=0;t=0;run=true;$('#push').disabled=true;combos.add(F+'/'+m);
+    C.say&&C.say('a = '+F+' ÷ '+m+' = '+fmt(F/m,2)+' m/s²','happy')};
+  if(ch)$('#ok').onclick=()=>C.confirm(F===24);
+  const stop=addLoop(dt=>{
+    if(run){const a=F/m;t+=dt;v+=a*dt;x+=v*dt;off+=v*dt;
+      if(t>=3){run=false;$('#push').disabled=false;if(!ch&&combos.size>=3)C.done();else if(!ch)C.say('Boa! Teste mais '+(3-combos.size)+' combinação(ões) diferentes.','think')}}
+    draw();
+  });
+  return()=>{stop();cv.stop()};
+}
+
+/* ---------- LAB 4: energia no balanço ---------- */
+function lab4(host,C,mode){
+  const ch=mode==='challenge';
+  let h=ch?1.0:1.2,m=40,th=0,w=0,run=false,vmax=0,tested=new Set();
+  const L=3;
+  host.innerHTML=labShell(`
+    <div><span class="lbl">Altura inicial</span><input id="h" type="range" min="0.2" max="2.5" step="0.05" value="${h}"><div class="rd"><span>Altura</span><b id="hv"></b></div></div>
+    <div><span class="lbl">Massa</span><input id="m" type="range" min="20" max="70" step="5" value="${m}"><div class="rd"><span>Criança</span><b id="mv"></b></div></div>
+    <div class="rd"><span>v embaixo</span><b id="vm">—</b></div>
+    ${ch?'<div class="target">Meta: passar pelo ponto mais baixo a 6,0 m/s (± 0,2).</div>':''}`,
+    `<button class="btn go" id="rel">▶ Soltar balanço</button>${ch?'<button class="btn hot" id="ok">Confirmar resposta</button>':''}`);
+  const cv=mkCanvas($('#cw'),260);const ctx=cv.ctx;
+  const th0=()=>Math.acos(1-h/L);
+  const info=()=>{$('#hv').textContent=fmt(h,2)+' m';$('#mv').textContent=m+' kg'};
+  const draw=()=>{
+    const W=cv.W(),H=cv.H;ctx.clearRect(0,0,W,H);ctx.fillStyle='#241b5c';ctx.fillRect(0,0,W,H);
+    const sw=W*.6,px=sw/2,py=22,SC=(H-60)/3.2,fy=H-18;
+    ctx.fillStyle='#4aa862';ctx.fillRect(0,fy,sw,H-fy);
+    ctx.fillStyle='#6f5fc9';ctx.fillRect(px-60,py-8,120,8);
+    const ang=run?th:th0()*-1,bx=px+L*SC*Math.sin(ang),by=py+L*SC*Math.cos(ang);
+    // altura de referência
+    const lowY=py+L*SC;
+    ctx.strokeStyle='#4d4299';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(6,lowY);ctx.lineTo(sw,lowY);ctx.stroke();ctx.setLineDash([]);
+    text(ctx,'h = 0',8,lowY-5,{f:'600 11px Nunito',c:'#bdb4e8'});
+    const li=IMG.luna_balanco;
+    if(li.complete&&li.naturalWidth){const d=L*SC,ih=d/0.76,iw=ih*li.naturalWidth/li.naturalHeight;ctx.save();ctx.translate(px,py);ctx.rotate(-ang);ctx.drawImage(li,-0.36*iw,0,iw,ih);ctx.restore()}
+    // energias
+    const hh=run?L*(1-Math.cos(th)):h, vv=run?L*w:0;
+    const Ep=m*G*hh,Ec=.5*m*vv*vv,Etot=m*G*h;
+    const bw=Math.min(34,(W-sw-40)/3),bx0=sw+22,maxH=H-70,Emax=70*G*2.5;
+    const bar=(i,val,col,lab)=>{const hgt=clamp(val/Emax,0,1)*maxH;ctx.fillStyle=col;ctx.fillRect(bx0+i*(bw+8),H-34-hgt,bw,hgt);text(ctx,lab,bx0+i*(bw+8)+bw/2,H-18,{a:'center',f:'700 12px Fredoka'});text(ctx,fmt(val,0),bx0+i*(bw+8)+bw/2,H-38-hgt,{a:'center',f:'700 11px Nunito',c:'#fff4e2'})};
+    bar(0,Ep,'#ffb62e','Ep');bar(1,Ec,'#5ad1ff','Ec');bar(2,Ep+Ec,'#9d8bff','Total');
+    text(ctx,'Energia (J)',bx0,16,{f:'600 12px Fredoka',c:'#bdb4e8'});
+    if(run)text(ctx,'v = '+fmt(Math.abs(vv),1)+' m/s',8,H-4,{f:'700 14px Fredoka',c:'#5ad1ff'});
+  };
+  cv.redraw=draw;info();draw();
+  $('#h').oninput=e=>{h=+e.target.value;info();if(!run)draw()};
+  $('#m').oninput=e=>{m=+e.target.value;info();if(!run)draw()};
+  $('#rel').onclick=()=>{if(run)return;run=true;th=-th0();w=0;vmax=0;$('#rel').disabled=true;tested.add(h.toFixed(2));
+    C.say&&C.say('Soltando de '+fmt(h,2)+' m. Observe as barras!','happy')};
+  if(ch)$('#ok').onclick=()=>{const v=Math.sqrt(2*G*h);C.confirm(Math.abs(v-6)<=0.2)};
+  let T=0;
+  const stop=addLoop(dt=>{
+    if(run){
+      const n=8,d=dt/n;for(let i=0;i<n;i++){w+=-(G/L)*Math.sin(th)*d;th+=w*d}
+      vmax=Math.max(vmax,Math.abs(L*w));T+=dt;
+      // um ciclo completo de ida: termina ao atingir o outro lado
+      if(w>0&&th>0&&Math.abs(L*w)<0.05||th>th0()*1.02){}
+      if(th>=th0()*.98&&w<=0.02&&T>.3){run=false;T=0;$('#rel').disabled=false;
+        $('#vm').textContent=fmt(Math.sqrt(2*G*h),2)+' m/s';
+        if(!ch&&tested.size>=2){C.done()}else if(!ch)C.say('A velocidade máxima mudou? Solte de outra altura.','think')}
+    }
+    draw();
+  });
+  return()=>{stop();cv.stop()};
+}
+
+/* ---------- LAB 5: atrito e curvas ---------- */
+function lab5(host,C,mode){
+  const ch=mode==='challenge';
+  const SURF=[['Seco',0.8,'#4d4d6e'],['Molhado',0.4,'#37508a'],['Terra',0.3,'#a5784b']];
+  let mu=ch?0.4:0.8,R=20,vk=ch?20:25,run=null,runs=0,okc=false,skc=false;
+  const M=70,TS=3,S1=70;
+  host.innerHTML=labShell(`
+    <div><span class="lbl">Piso</span><div class="seg" id="sf">${SURF.map(([n,v])=>`<button data-m="${v}" class="${v===mu?'on':''}" ${ch&&v!==0.4?'disabled':''}>${n}<small>μ = ${fmt(v,1)}</small></button>`).join('')}</div></div>
+    <div><span class="lbl">Raio da curva</span><input id="rr" type="range" min="10" max="40" step="5" value="${R}" ${ch?'disabled':''}><div class="rd"><span>Raio</span><b id="rv"></b></div></div>
+    <div><span class="lbl">Velocidade</span><input id="vv" type="range" min="10" max="50" step="1" value="${vk}"><div class="rd"><span>Entrada</span><b id="vkv"></b></div></div>
+    ${ch?'<div class="target">Meta: a maior velocidade sem derrapar (± 2 km/h).</div>':''}`,
+    `<button class="btn-soltar" id="go5">Entrar na curva</button>${ch?'<button class="btn hot" id="ok">Confirmar resposta</button>':''}`,
+    `<div class="rd2"><div class="rd"><span>v máx</span><b id="vmx"></b></div><div class="rd"><span>Fc necessária</span><b id="fcn"></b></div></div><div class="rd"><span>Atrito máximo (μ·m·g)</span><b id="fam"></b></div>`);
+  const cv=mkCanvas($('#cw'),240);const ctx=cv.ctx;
+  const vmax=()=>Math.sqrt(mu*G*R);
+  const info=()=>{
+    $('#rv').textContent=R+' m';$('#vkv').textContent=vk+' km/h';
+    $('#vmx').textContent=fmt(vmax()*3.6,1)+' km/h';
+    const v=vk/3.6;$('#fcn').textContent=fmt(M*v*v/R,0)+' N';$('#fam').textContent=fmt(mu*M*G,0)+' N';
+  };
+  const geom=()=>{const W=cv.W(),Rp=38+(R-10)/30*40;return{W,Rp,cx:W/2,cy:cv.H-26-S1,k:Rp/R}};
+  const pos=(s,g,skid)=>{
+    if(s<=S1)return{x:g.cx-g.Rp,y:g.cy+S1-s,h:-Math.PI/2};
+    const a=s-S1,arc=Math.PI*g.Rp;
+    if(skid)return{x:g.cx-g.Rp,y:g.cy-a,h:-Math.PI/2};
+    if(a<=arc){const ph=Math.PI-a/g.Rp;return{x:g.cx+g.Rp*Math.cos(ph),y:g.cy-g.Rp*Math.sin(ph),h:Math.atan2(Math.cos(ph),Math.sin(ph))}}
+    return{x:g.cx+g.Rp,y:g.cy+(a-arc),h:Math.PI/2};
+  };
+  let trail=[],msg='',msgc='#fff4e2',last={s:0,skid:false};
+  const draw=()=>{
+    const g=geom(),W=g.W,H=cv.H,surf=SURF.find(x=>x[1]===mu);
+    ctx.clearRect(0,0,W,H);ctx.fillStyle='#2f6b45';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#3b7d52';for(let i=0;i<14;i++)ctx.fillRect((i*83)%W,(i*47)%H,26,6);
+    const path=()=>{ctx.beginPath();ctx.moveTo(g.cx-g.Rp,g.cy+S1);ctx.lineTo(g.cx-g.Rp,g.cy);ctx.arc(g.cx,g.cy,g.Rp,Math.PI,2*Math.PI,false);ctx.lineTo(g.cx+g.Rp,g.cy+S1)};
+    ctx.lineCap='butt';ctx.lineWidth=34;ctx.strokeStyle=surf[2];path();ctx.stroke();
+    ctx.lineWidth=2;ctx.strokeStyle='#fff4e2';ctx.setLineDash([10,8]);path();ctx.stroke();ctx.setLineDash([]);
+    if(mu===0.4){ctx.fillStyle='rgba(180,220,255,.5)';for(let i=0;i<10;i++)ctx.fillRect(g.cx-g.Rp-14+(i*37)%28,g.cy+8+i*6,5,2)}
+    if(trail.length>1){ctx.strokeStyle='#15112e';ctx.lineWidth=3;ctx.beginPath();trail.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
+    const cur=run||last;
+    const pp=pos(cur.s,g,cur.skid);
+    ctx.save();ctx.translate(pp.x,pp.y);ctx.rotate(pp.h);
+    ctx.fillStyle='#8e4fd6';ctx.fillRect(-6,-9,14,4);ctx.fillRect(-6,5,14,4);
+    ctx.fillStyle='#f3e6c4';[-5,6].forEach(x=>{ctx.beginPath();ctx.arc(x,-7,1.8,0,7);ctx.arc(x,7,1.8,0,7);ctx.fill()});
+    ctx.fillStyle='#2f9c93';ctx.beginPath();ctx.ellipse(0,0,5,9,0,0,7);ctx.fill();
+    ctx.fillStyle='#2b160b';ctx.beginPath();ctx.arc(1,0,5.5,0,7);ctx.fill();
+    ctx.restore();
+    text(ctx,'vista de cima · animação acelerada',8,16,{f:'600 11px Nunito',c:'#e6f2ff'});
+    text(ctx,'R = '+R+' m',g.cx,g.cy-g.Rp*0.35,{a:'center',f:'700 13px Fredoka',c:'#fff4e2'});
+    if(msg)text(ctx,msg,W/2,H-6,{a:'center',f:'700 16px Fredoka',c:msgc});
+  };
+  cv.redraw=draw;info();draw();
+  $('#sf')&&($('#sf').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||run)return;mu=+b.dataset.m;$('#sf').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));info();draw()});
+  $('#rr').oninput=e=>{R=+e.target.value;info();if(!run)draw()};
+  $('#vv').oninput=e=>{vk=+e.target.value;info()};
+  $('#go5').onclick=()=>{
+    if(run)return;trail=[];msg='';const v=vk/3.6;
+    run={s:0,v,skid:v>vmax()};$('#go5').disabled=true;
+    C.say('Entrando na curva a '+vk+' km/h...','happy');
+  };
+  if(ch)$('#ok').onclick=()=>{const vm=vmax()*3.6;C.confirm(vk<=vm&&vm-vk<=2)};
+  const finish=skid=>{
+    const v=vk/3.6;runs++;if(skid)skc=true;else okc=true;
+    if(skid){msg='Derrapou!';msgc='#ff6b6b';C.say('Derrapei! Precisava de '+fmt(M*v*v/R,0)+' N de força para fazer a curva, mas o atrito só dá '+fmt(mu*M*G,0)+' N. Sem a força, sigo reto.','oops')}
+    else{msg='Fez a curva!';msgc='#3ecf8e';C.say('Fiz a curva! O atrito aguentou a força centrípeta.','cheer')}
+    last={s:run.s,skid};run=null;$('#go5').disabled=false;
+    if(!ch){if(okc&&skc&&runs>=3)C.done();else C.say((skid?'Derrapei! ':'Fiz a curva! ')+'Teste também '+(okc?'uma velocidade que derrape':'uma que passe')+', e faça pelo menos 3 tentativas.','happy')}
+  };
+  const stop=addLoop(dt=>{
+    if(run){
+      const g=geom(),d=dt*TS;
+      run.s+=run.v*g.k*d;
+      if(run.skid&&run.s>S1){run.v=Math.max(0,run.v-mu*G*d);const p=pos(run.s,g,true);trail.push({x:p.x,y:p.y});
+        if(run.v<=0.01||p.y<-12)finish(true)}
+      else if(!run.skid&&run.s>=S1*2+Math.PI*g.Rp)finish(false);
+    }
+    draw();
+  });
+  return()=>{stop();cv.stop()};
+}
+
+/* ---------- LAB 6: arremesso (lançamento oblíquo) ---------- */
+function lab6(host,C,mode){
+  const ch=mode==='challenge';
+  const ANG=[30,45,60,75],D=4.0,HH=3.05,Y0=1.7;
+  let ang=ch?60:45,v0=ch?7.0:7.5,slow=true,throwsN=0,run=null,trail=[],last=null,msg='',msgc='#fff4e2';
+  const angs=new Set();
+  host.innerHTML=labShell(`
+    <div><span class="lbl">Ângulo</span><div class="seg wrap" id="an">${ANG.map(a=>`<button data-a="${a}" class="${a===ang?'on':''}">${a}°</button>`).join('')}</div></div>
+    <div><span class="lbl">Força do arremesso</span><input id="fv0" type="range" min="4" max="12" step="0.1" value="${v0}"><div class="rd"><span>v₀</span><b id="fvv"></b></div></div>
+    <label class="chk"><input type="checkbox" id="slow" checked> Câmera lenta (½)</label>
+    ${ch?'<div class="target">Meta: acertar a cesta. Aro a 3,05 m de altura e 4,0 m de distância.</div>':''}`,
+    `<button class="btn-soltar" id="thr">Arremessar</button>`,
+    `<div class="rd2"><div class="rd"><span>Voo</span><b id="rvoo">—</b></div><div class="rd"><span>h máx</span><b id="rhm">—</b></div></div><div class="rd"><span>Lance</span><b id="rlance"></b></div>`);
+  const cv=mkCanvas($('#cw'),260);const ctx=cv.ctx;
+  const calc=()=>{
+    const th=ang*Math.PI/180,vx=v0*Math.cos(th),vy0=v0*Math.sin(th);
+    const r={vx,vy0,hmax:Y0+vy0*vy0/(2*G),type:'low'};
+    r.tg=(vy0+Math.sqrt(vy0*vy0+2*G*Y0))/G;
+    const disc=vy0*vy0-2*G*(HH-Y0);
+    if(disc>=0){
+      const tUp=(vy0-Math.sqrt(disc))/G,th_=(vy0+Math.sqrt(disc))/G;
+      r.th_h=th_;r.xh=vx*th_;r.al=Math.atan2(-(vy0-G*th_),vx)*180/Math.PI;
+      const dx=r.xh-D;
+      if(Math.abs(vx*tUp-D)<=0.2)r.type='up';
+      else if(Math.abs(dx)<=0.18)r.type=r.al>=32?'score':'rim';
+      else r.type=dx<0?'short':'long';
+    }
+    r.tEnd=(r.type==='score'||r.type==='rim')?r.th_h+Math.sqrt(2*HH/G):r.tg;
+    r.tVoo=(r.type==='score'||r.type==='rim')?r.th_h:r.tg;
+    return r;
+  };
+  const posAt=(t,r)=>{
+    let x=r.vx*t,y=Y0+r.vy0*t-.5*G*t*t;
+    if((r.type==='score'||r.type==='rim')&&t>r.th_h){const d=t-r.th_h;x=r.xh+(r.type==='rim'?-0.4*d:0);y=HH-.5*G*d*d}
+    return{x,y:Math.max(0.12,y)};
+  };
+  const info=()=>{$('#fvv').textContent=fmt(v0,1)+' m/s';$('#rlance').textContent='v₀ = '+fmt(v0,1)+' m/s · ângulo '+ang+'°'};
+  const draw=()=>{
+    const W=cv.W(),H=cv.H,k=(W-84)/9,gy=H-22,ox=50;
+    const X=x=>ox+x*k,Y=y=>gy-y*k;
+    ctx.clearRect(0,0,W,H);ctx.fillStyle='#241b5c';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#c88a55';ctx.fillRect(0,gy,W,H-gy);
+    // marcas
+    ctx.strokeStyle='#4d4299';ctx.setLineDash([3,5]);ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(X(D),gy);ctx.lineTo(X(D),Y(HH));ctx.moveTo(ox,Y(HH));ctx.lineTo(X(D),Y(HH));ctx.stroke();ctx.setLineDash([]);
+    text(ctx,'4,0 m',X(D),gy+15,{a:'center',f:'700 11px Nunito',c:'#bdb4e8'});
+    text(ctx,'aro 3,05 m',ox+6,Y(HH)-5,{f:'700 11px Nunito',c:'#bdb4e8'});
+    // cesta (imagem): o centro do aro fica em (D, HH)
+    const ci=IMG.cesta;
+    if(ci.complete&&ci.naturalWidth){
+      const sc2=(0.85*k)/240,cw=ci.naturalWidth*sc2,chh=ci.naturalHeight*sc2,cx0=X(D)-127*sc2,cy0=Y(HH)-315*sc2;
+      const poleX=cx0+442*sc2;
+      if(cy0+chh<gy){ctx.fillStyle='#2f6f62';ctx.fillRect(poleX-5*sc2*2,cy0+chh-2,10*sc2*2,gy-(cy0+chh)+2)}
+      ctx.drawImage(ci,cx0,cy0,cw,chh);
+    }else{ctx.strokeStyle='#ff922b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(X(D-0.23),Y(HH));ctx.lineTo(X(D+0.23),Y(HH));ctx.stroke()}
+    // Luna
+    const li=IMG.luna_aponta;
+    if(li.complete&&li.naturalWidth){const hh=1.75*k,ww=hh*li.naturalWidth/li.naturalHeight;ctx.drawImage(li,ox-ww*.55,gy-hh,ww,hh)}
+    // prévia do ângulo
+    if(!run){const th=ang*Math.PI/180;ctx.strokeStyle='#ffb62e';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(X(0),Y(Y0));ctx.lineTo(X(0)+Math.cos(th)*46,Y(Y0)-Math.sin(th)*46);ctx.stroke();ctx.setLineDash([])}
+    // trilha e bola
+    trail.forEach(p=>{ctx.fillStyle='rgba(255,182,46,.45)';ctx.beginPath();ctx.arc(X(p.x),Y(p.y),3,0,7);ctx.fill()});
+    let bp={x:0,y:Y0};if(run)bp=posAt(Math.min(run.t,run.r.tEnd),run.r);else if(last)bp=posAt(last.tEnd,last);
+    const bi=IMG.bola,d=Math.max(16,0.5*k);
+    if(bi.complete&&bi.naturalWidth)ctx.drawImage(bi,X(bp.x)-d/2,Y(bp.y)-d/2,d,d);
+    if(msg)text(ctx,msg,W/2,22,{a:'center',f:'700 17px Fredoka',c:msgc});
+  };
+  cv.redraw=draw;info();draw();
+  Object.keys(IMG).forEach(k=>{if(!IMG[k].complete)IMG[k].addEventListener('load',()=>cv.redraw(),{once:true})});
+  $('#an').onclick=e=>{const b=e.target.closest('button');if(!b||run)return;ang=+b.dataset.a;$('#an').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));info();draw()};
+  $('#fv0').oninput=e=>{v0=+e.target.value;info()};
+  $('#slow').onchange=e=>slow=e.target.checked;
+  $('#thr').onclick=()=>{if(run)return;trail=[];msg='';last=null;const r=calc();run={t:0,r,nextDot:0};$('#thr').disabled=true;throwsN++;angs.add(ang)};
+  const finish=()=>{
+    const r=run.r;last=r;run=null;$('#thr').disabled=false;
+    $('#rvoo').textContent='t = '+fmt(r.tVoo,2)+' s';$('#rhm').textContent=fmt(r.hmax,2)+' m';
+    const base=' Subiu até '+fmt(r.hmax,2)+' m em '+fmt(r.tVoo,2)+' s.';
+    let t;
+    if(r.type==='score'){msg='Cesta!';msgc='#3ecf8e';t='Cesta! A bola chegou ao aro a '+fmt(r.al,0)+'° de inclinação e entrou.'+base}
+    else if(r.type==='rim'){msg='Bateu no aro';msgc='#ff6b6b';t='Muito reto! A bola chegou deitada ('+fmt(r.al,0)+'°) e bateu no aro.'+base+' Arremessos mais altos descem "em pé" e entram melhor.'}
+    else if(r.type==='short'){msg='Curto';msgc='#ff6b6b';t='Faltou: a bola chegou à altura do aro a '+fmt(r.xh,1)+' m, antes dos 4,0 m. Aumente a força.'}
+    else if(r.type==='long'){msg='Longo';msgc='#ff6b6b';t='Passou: a bola chegou à altura do aro a '+fmt(r.xh,1)+' m, depois dos 4,0 m. Diminua a força.'}
+    else if(r.type==='up'){msg='Ainda subindo';msgc='#ff6b6b';t='A bola chegou ao aro ainda subindo e bateu por baixo. Use um ângulo maior ou menos força.'}
+    else{msg='Não chegou ao aro';msgc='#ff6b6b';t='A bola nem chegou à altura do aro (3,05 m): subiu só até '+fmt(r.hmax,2)+' m. Aumente a força.'}
+    if(ch){
+      C.say(t,r.type==='score'?'cheer':'oops');
+      if(r.type==='score'){if(throwsN>3)S.first.c=false;C.confirm(true)}
+    }else{
+      if(throwsN>=3&&angs.size>=2){C.say(t,r.type==='score'?'cheer':'happy');C.done()}
+      else C.say(t+' ('+Math.min(throwsN,3)+'/3 arremessos; use pelo menos 2 ângulos)','happy');
+    }
+  };
+  const stop=addLoop(dt=>{
+    if(run){
+      run.t+=dt*(slow?.5:1);
+      while(run.nextDot<=Math.min(run.t,run.r.tEnd)&&run.nextDot<run.r.tEnd){trail.push(posAt(run.nextDot,run.r));run.nextDot+=0.08}
+      if(run.t>=run.r.tEnd+0.3)finish();
+    }
+    draw();
+  });
+  return()=>{stop();cv.stop()};
+}
+
+/* ---------- sobreposições ---------- */
+const ov=$('#ov');
+function openOv(html,cls=''){ov.innerHTML=`<div class="modal ${cls}">${html}</div>`;ov.classList.add('open');ov.onclick=e=>{if(e.target===ov)closeOv()};const x=ov.querySelector('[data-x]');x&&x.addEventListener('click',closeOv)}
+function closeOv(){ov.classList.remove('open');ov.innerHTML=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open')&&S.started)closeOv()});
+const XBTN='<button class="btn-ghost x" data-x aria-label="Fechar">✕ Fechar</button>';
+
+function openMap(){
+  const pins=[[18.7,54.4],[25.9,26.9],[49.7,33.6],[71.4,58.4],[78.8,14.5]];
+  const hs=LEVELS.map((L,i)=>L.extra?'':((L,i)=>{const open=i<P.unlocked;const st=P.stars[L.id]||{};const n=(st.p?1:0)+(st.c?1:0);
+    return `<button class="pin ${open?'':'lock'} ${open&&i===4?'badge5':''} ${i===S.lv?'cur':''}" style="left:${pins[i][0]}%;top:${pins[i][1]}%" data-i="${i}" ${open?'':'disabled'} aria-label="Capítulo ${L.id}: ${L.nome}${open?'':' (bloqueado)'}">${open?(i===4?'5':''):(i===4?'':'🔒')}<span class="pst">${'★'.repeat(n)}${'☆'.repeat(2-n)}</span></button>`})(L,i)).join('');
+  openOv(`${XBTN}<div class="mapwrap"><img src="img/mapa.jpg" alt="Mapa com os cinco capítulos do jogo">${hs}</div><div class="chips"><button class="chip" id="extra" title="Disponível desde o início">🏀 Atividade extra: Arremesso</button>${MODO_PROF?'<button class="chip" id="all">🔓 Liberar todos os capítulos</button>':''}<button class="link" id="rst">Apagar progresso e recomeçar</button></div>`,'wide');
+  if(MODO_PROF)$('#all').onclick=()=>{P.unlocked=Math.max(P.unlocked,5);save();closeOv();openMap()};
+  $('#extra').onclick=()=>{S.lv=5;S.stage='intro';S.sel=['livro'];closeOv();render()};
+  ov.querySelectorAll('.pin[data-i]').forEach(b=>b.onclick=()=>{S.lv=+b.dataset.i;S.stage='intro';S.sel=['livro'];closeOv();render()});
+  $('#rst').onclick=()=>{P={unlocked:1,stars:{},found:{}};save();S.lv=0;S.stage='intro';closeOv();render()};
+}
+function openNote(i=0){
+  const L=LEVELS[i],f=P.found[L.id]||0;
+  const tabs=LEVELS.map((l,j)=>`<button class="tab t${j}" data-j="${j}" aria-label="Capítulo ${l.id}: ${l.nome}" title="${l.nome}"></button>`).join('');
+  const chips=LEVELS.map((l,j)=>`<button class="chip ${j===i?'cur':''}" data-j="${j}">${l.id}. ${l.nome}</button>`).join('');
+  let left,right;
+  if(!f){
+    left=`<h3 class="np-t">Página em branco</h3><p>Complete o experimento "${L.nome}" para registrar esta descoberta no caderno.</p>`;
+    right=`<p>Capítulo ${L.id}: ${L.cap.split(' · ')[1]}.</p>`;
+  }else{
+    left=`<h3 class="np-t">${L.nome}</h3><p>${L.explain.texto}</p><div class="box-formula"><div class="formula-label">${L.rotulo}</div><div class="formula-math">${L.explain.formula}</div></div>`;
+    right=`<div class="card-exemplo">${L.exemplo.img?`<img src="img/${L.exemplo.img}.png" alt="">`:''}<div class="exemplo-texto"><h4>Exemplo do dia a dia</h4><p>${L.exemplo.t}</p></div></div>
+      <div class="aprendemos"><h4>O que aprendemos?</h4><ul>${L.aprendi.map(a=>`<li><span class="ck">✔</span>${a}</li>`).join('')}</ul></div>
+      ${f>=2?'<div class="banner-concluido"><img src="img/trofeu.png" alt=""><span>Experiência concluída!</span></div>':'<p class="kbd">Resolva o desafio para concluir este capítulo.</p>'}`;
+  }
+  openOv(`${XBTN}<div class="book"><div class="pg l">${left}</div><div class="pg r">${right}</div>${tabs}</div><div class="chips">${chips}</div>`,'wide');
+  ov.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>openNote(+b.dataset.j));
+}
+function openInv(){
+  const rows=Object.keys(OBJS).map(k=>`<tr><td><img class="inv-i" src="img/${IMGS[k]}.png" alt="">${OBJS[k].nome}</td><td>${fmt(OBJS[k].m,1)} kg</td><td>${fmt(OBJS[k].m*G,1)} N</td></tr>`).join('');
+  openOv(`${XBTN}<h2>Inventário</h2><div class="card"><h3>Massa e peso dos objetos</h3><p>Massa é a quantidade de matéria (kg). Peso é a força com que a Terra atrai o objeto: P = m · g, com g = 9,8 m/s².</p><table class="tbl"><thead><tr><th>Objeto</th><th>Massa</th><th>Peso</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+}
+function openStart(){
+  openOv(`<div class="cover"><img src="img/abertura.jpg" alt="Aventuras da Física, uma jornada de descobertas. A Luna acena no quarto."><button id="go" aria-label="Começar aventura"></button></div>`,'wide');
+  $('#go').onclick=()=>{S.started=true;closeOv();S.lv=clamp(P.unlocked-1,0,LEVELS.length-1);S.stage='intro';render()};
+  $('#go').focus();
+}
+
+$('#bBack').onclick=openMap;$('#bMap').onclick=openMap;$('#bNote').onclick=()=>openNote(clamp(S.lv,0,LEVELS.length-1));$('#bInv').onclick=openInv;
+
+updateStars();render();openStart();
+</script>
